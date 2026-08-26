@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#12735f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="晚秤">
+    <meta name="format-detection" content="telephone=no">
+    <title>晚秤</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icons/icon-180.png">
+    <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+    <link rel="stylesheet" href="styles.css?v=20260826t2">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="icons/icon-192.png" alt="" class="brand-icon" width="44" height="44">
+          <div>
+            <h1>晚秤</h1>
+            <p>晚餐重量和明早体重反推</p>
+          </div>
+        </div>
+        <div class="unit-toggle" role="group" aria-label="单位切换">
+          <button class="seg is-active" type="button" data-unit="jin">斤</button>
+          <button class="seg" type="button" data-unit="kg">公斤</button>
+        </div>
+      </header>
+
+      <section class="summary-grid" aria-label="核心结果">
+        <article class="metric primary" id="predictionCard">
+          <span>预测次日晨起</span>
+          <strong id="nextMorning">--</strong>
+          <small id="predictionDelta">等待输入晚餐后称重</small>
+        </article>
+        <article class="metric" id="dinnerLimitCard">
+          <span>晚餐最多可吃</span>
+          <strong id="dinnerLimit">--</strong>
+          <small id="dinnerStatus">按今天晨重守住上限</small>
+        </article>
+      </section>
+
+      <section class="panel input-panel" aria-labelledby="entryTitle">
+        <div class="panel-heading">
+          <h2 id="entryTitle">今日录入</h2>
+          <input id="entryDate" class="date-input" type="date" aria-label="记录日期">
+        </div>
+        <div class="field-grid">
+          <label>
+            <span>晨起空腹裸体重</span>
+            <input inputmode="decimal" type="number" step="0.1" min="0" id="morning" placeholder="例如 132.0">
+          </label>
+          <label>
+            <span>早餐后称重</span>
+            <input inputmode="decimal" type="number" step="0.1" min="0" id="breakfastAfter" placeholder="同一套外衣">
+          </label>
+          <label>
+            <span>晚餐前净体重</span>
+            <input inputmode="decimal" type="number" step="0.1" min="0" id="dinnerBefore" placeholder="裸重或净重">
+          </label>
+          <label>
+            <span>晚餐后称重</span>
+            <input inputmode="decimal" type="number" step="0.1" min="0" id="dinnerAfter" placeholder="同早餐外衣">
+          </label>
+          <label>
+            <span>晚餐后到睡前代谢</span>
+            <input inputmode="decimal" type="number" step="0.1" min="0" id="lossBeforeSleep" placeholder="可保存默认">
+          </label>
+          <label>
+            <span>睡眠夜间代谢</span>
+            <input inputmode="decimal" type="number" step="0.1" min="0" id="sleepLoss" placeholder="可保存默认">
+          </label>
+        </div>
+        <div class="action-row">
+          <button class="text-button" type="button" id="saveDefaults">保存默认</button>
+          <button class="text-button" type="button" id="resetDay">重置当天</button>
+        </div>
+      </section>
+
+      <section class="panel calc-panel" aria-labelledby="calcTitle">
+        <div class="panel-heading">
+          <h2 id="calcTitle">自动计算</h2>
+          <span class="pill" id="savedClothing">衣物默认 --</span>
+        </div>
+        <div class="calc-list">
+          <div><span>衣物固定重量</span><strong id="clothingWeight">--</strong></div>
+          <div><span>早餐后净体重</span><strong id="breakfastNet">--</strong></div>
+          <div><span>晚餐后净体重</span><strong id="dinnerAfterNet">--</strong></div>
+          <div><span>夜间总代谢减重</span><strong id="totalLoss">--</strong></div>
+          <div><span>晚餐实际摄入重量</span><strong id="dinnerActual">--</strong></div>
+        </div>
+        <p class="warning" id="warningText" hidden></p>
+      </section>
+
+      <section class="panel history-panel" aria-labelledby="historyTitle">
+        <div class="panel-heading">
+          <h2 id="historyTitle">历史趋势</h2>
+          <button class="text-button subtle" type="button" id="exportData">导出</button>
+        </div>
+        <div class="chart-wrap">
+          <svg id="trendChart" role="img" aria-label="体重趋势图" viewBox="0 0 320 120"></svg>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </section>
+    </main>
+
+    <template id="historyItemTemplate">
+      <article class="history-item">
+        <div>
+          <strong class="item-date"></strong>
+          <span class="item-line"></span>
+        </div>
+        <button class="icon-button small delete-history" type="button" title="删除记录" aria-label="删除记录">
+          <span aria-hidden="true">X</span>
+        </button>
+      </article>
+    </template>
+
+    <script src="app.js?v=20260826t2"></script>
+  </body>
+</html>
