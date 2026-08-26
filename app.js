@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t4";
+  const VERSION = "20260826t5";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
 
@@ -10,6 +10,7 @@
     "breakfastAfter",
     "dinnerBefore",
     "dinnerAfter",
+    "targetReduction",
     "lossBeforeSleep",
     "sleepLoss"
   ];
@@ -19,6 +20,7 @@
     breakfastAfter: "",
     dinnerBefore: "",
     dinnerAfter: "",
+    targetReduction: "",
     lossBeforeSleep: "",
     sleepLoss: ""
   });
@@ -39,6 +41,7 @@
       "breakfastNet",
       "dinnerAfterNet",
       "totalLoss",
+      "targetMorning",
       "dinnerActual",
       "savedClothing",
       "warningText",
@@ -93,8 +96,12 @@
       if (isFiniteNumber(calc.clothingJin)) {
         state.defaults.clothingJin = round(calc.clothingJin, 2);
       }
+      const targetReduction = toJin(readNumber("targetReduction"));
       const lossBeforeSleep = toJin(readNumber("lossBeforeSleep"));
       const sleepLoss = toJin(readNumber("sleepLoss"));
+      if (isFiniteNumber(targetReduction)) {
+        state.defaults.targetReductionJin = round(Math.max(0, targetReduction), 2);
+      }
       if (isFiniteNumber(lossBeforeSleep)) {
         state.defaults.lossBeforeSleepJin = round(lossBeforeSleep, 2);
       }
@@ -140,6 +147,7 @@
       currentDate: todayKey(),
       defaults: {
         clothingJin: null,
+        targetReductionJin: 0,
         lossBeforeSleepJin: 0.4,
         sleepLossJin: 0.8
       },
@@ -174,6 +182,9 @@
   }
 
   function applyDefaultsToVisibleInputs(inputs) {
+    if (inputs.targetReduction === "" && isFiniteNumber(state.defaults.targetReductionJin)) {
+      inputs.targetReduction = fromJin(state.defaults.targetReductionJin).toString();
+    }
     if (inputs.lossBeforeSleep === "" && isFiniteNumber(state.defaults.lossBeforeSleepJin)) {
       inputs.lossBeforeSleep = fromJin(state.defaults.lossBeforeSleepJin).toString();
     }
@@ -228,6 +239,10 @@
     const breakfastAfterJin = toJin(readNumber("breakfastAfter"));
     const dinnerBeforeJin = toJin(readNumber("dinnerBefore"));
     const dinnerAfterJin = toJin(readNumber("dinnerAfter"));
+    const rawTargetReductionJin = toJin(readNumber("targetReduction"));
+    const targetReductionJin = isFiniteNumber(rawTargetReductionJin)
+      ? Math.max(0, rawTargetReductionJin)
+      : 0;
     const lossBeforeSleepJin = toJin(readNumber("lossBeforeSleep"));
     const sleepLossJin = toJin(readNumber("sleepLoss"));
 
@@ -244,15 +259,18 @@
     const nextMorningJin = allNumbers(dinnerAfterNetJin, totalLossJin)
       ? dinnerAfterNetJin - totalLossJin
       : null;
-    const dinnerLimitRawJin = allNumbers(morningJin, dinnerBeforeJin, totalLossJin)
-      ? morningJin - dinnerBeforeJin + totalLossJin
+    const targetMorningJin = isFiniteNumber(morningJin)
+      ? morningJin - targetReductionJin
+      : null;
+    const dinnerLimitRawJin = allNumbers(targetMorningJin, dinnerBeforeJin, totalLossJin)
+      ? targetMorningJin - dinnerBeforeJin + totalLossJin
       : null;
     const dinnerLimitJin = isFiniteNumber(dinnerLimitRawJin) ? Math.max(0, dinnerLimitRawJin) : null;
     const dinnerActualJin = allNumbers(dinnerAfterNetJin, dinnerBeforeJin)
       ? dinnerAfterNetJin - dinnerBeforeJin
       : null;
-    const predictionDeltaJin = allNumbers(nextMorningJin, morningJin)
-      ? nextMorningJin - morningJin
+    const predictionDeltaJin = allNumbers(nextMorningJin, targetMorningJin)
+      ? nextMorningJin - targetMorningJin
       : null;
 
     return {
@@ -260,6 +278,7 @@
       breakfastAfterJin,
       dinnerBeforeJin,
       dinnerAfterJin,
+      targetReductionJin,
       lossBeforeSleepJin,
       sleepLossJin,
       clothingFromToday,
@@ -267,6 +286,7 @@
       totalLossJin,
       dinnerAfterNetJin,
       nextMorningJin,
+      targetMorningJin,
       dinnerLimitRawJin,
       dinnerLimitJin,
       dinnerActualJin,
@@ -287,13 +307,14 @@
     setValue("breakfastNet", calc.morningJin);
     setValue("dinnerAfterNet", calc.dinnerAfterNetJin);
     setValue("totalLoss", calc.totalLossJin);
+    setValue("targetMorning", calc.targetMorningJin);
     setValue("nextMorning", calc.nextMorningJin);
-    setValue("dinnerLimit", calc.dinnerLimitJin);
-    setValue("dinnerActual", calc.dinnerActualJin);
+    els.dinnerLimit.textContent = displayFood(calc.dinnerLimitJin);
+    els.dinnerActual.textContent = displayFood(calc.dinnerActualJin);
 
     els.savedClothing.textContent = `衣物默认 ${display(calc.clothingJin)}`;
     els.predictionDelta.textContent = isFiniteNumber(calc.predictionDeltaJin)
-      ? `比今天晨起${calc.predictionDeltaJin > 0 ? "高" : "低"} ${display(Math.abs(calc.predictionDeltaJin))}`
+      ? `距明日目标${calc.predictionDeltaJin > 0 ? "高" : "低"} ${display(Math.abs(calc.predictionDeltaJin))}`
       : "等待完整输入";
 
     const overLimit = allNumbers(calc.dinnerActualJin, calc.dinnerLimitJin) &&
@@ -302,15 +323,15 @@
     els.warningText.hidden = !overLimit;
     if (overLimit) {
       const excess = calc.dinnerActualJin - calc.dinnerLimitJin;
-      els.dinnerStatus.textContent = `已超 ${display(excess)}`;
-      els.warningText.textContent = `晚餐摄入重量已超过建议上限 ${display(excess)}，按当前代谢值推算，明早可能高于今天晨起空腹体重。`;
+      els.dinnerStatus.textContent = `已超 ${displayFood(excess)}`;
+      els.warningText.textContent = `晚餐摄入食物重量已超过目标上限 ${displayFood(excess)}，按当前代谢值推算，明早可能高于明日目标体重。`;
     } else if (isFiniteNumber(calc.dinnerLimitRawJin) && calc.dinnerLimitRawJin < 0) {
       els.dinnerStatus.textContent = "晚餐前已无余量";
     } else if (isFiniteNumber(calc.dinnerActualJin) && isFiniteNumber(calc.dinnerLimitJin)) {
       const remain = calc.dinnerLimitJin - calc.dinnerActualJin;
-      els.dinnerStatus.textContent = `仍有余量 ${display(remain)}`;
+      els.dinnerStatus.textContent = `仍有余量 ${displayFood(remain)}`;
     } else {
-      els.dinnerStatus.textContent = "按今天晨重守住上限";
+      els.dinnerStatus.textContent = "按目标守住上限";
     }
 
     renderHistory(calc);
@@ -366,9 +387,10 @@
 
   function historyLine(calc) {
     const morning = display(calc.morningJin);
+    const target = display(calc.targetMorningJin);
     const predicted = display(calc.nextMorningJin);
-    const dinner = display(calc.dinnerActualJin);
-    return `晨起 ${morning} · 晚餐 ${dinner} · 预测 ${predicted}`;
+    const dinner = displayFood(calc.dinnerActualJin);
+    return `晨起 ${morning} · 目标 ${target} · 晚餐 ${dinner} · 预测 ${predicted}`;
   }
 
   function renderChart(rows) {
@@ -453,6 +475,11 @@
     if (!isFiniteNumber(value)) return "--";
     const unit = state.unit === "kg" ? "公斤" : "斤";
     return `${formatPlain(fromJin(value))} ${unit}`;
+  }
+
+  function displayFood(valueJin) {
+    if (!isFiniteNumber(valueJin)) return "--";
+    return `${formatPlain(valueJin * 500)} 克`;
   }
 
   function setValue(id, value) {

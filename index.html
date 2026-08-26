@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <link rel="icon" href="icons/icon-192.png" sizes="192x192">
-    <link rel="stylesheet" href="styles.css?v=20260826t4">
+    <link rel="stylesheet" href="styles.css?v=20260826t5">
   </head>
   <body>
     <main class="app-shell">
@@ -37,7 +37,7 @@
           <article class="metric" id="dinnerLimitCard">
             <span>晚餐最多可吃</span>
             <strong id="dinnerLimit">--</strong>
-            <small id="dinnerStatus">按今天晨重守住上限</small>
+            <small id="dinnerStatus">按目标守住上限</small>
           </article>
         </section>
 
@@ -82,6 +82,10 @@
           </div>
           <div class="field-grid one-col">
             <label>
+              <span>明日体重减少目标</span>
+              <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="targetReduction" placeholder="例如 0.4">
+            </label>
+            <label>
               <span>晚餐后到睡前代谢</span>
               <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="lossBeforeSleep" placeholder="可保存默认">
             </label>
@@ -107,7 +111,8 @@
             <div><span>早餐后净体重</span><strong id="breakfastNet">--</strong></div>
             <div><span>晚餐后净体重</span><strong id="dinnerAfterNet">--</strong></div>
             <div><span>夜间总代谢减重</span><strong id="totalLoss">--</strong></div>
-            <div><span>晚餐实际摄入重量</span><strong id="dinnerActual">--</strong></div>
+            <div><span>明日目标晨重</span><strong id="targetMorning">--</strong></div>
+            <div><span>晚餐实际摄入食物</span><strong id="dinnerActual">--</strong></div>
           </div>
           <p class="warning" id="warningText" hidden></p>
         </section>
@@ -146,6 +151,6 @@
       </article>
     </template>
 
-    <script src="app.js?v=20260826t4"></script>
+    <script src="app.js?v=20260826t5"></script>
   </body>
 </html>
