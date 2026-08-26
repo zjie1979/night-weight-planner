@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <link rel="icon" href="icons/icon-192.png" sizes="192x192">
-    <link rel="stylesheet" href="styles.css?v=20260826t8">
+    <link rel="stylesheet" href="styles.css?v=20260826t9">
   </head>
   <body>
     <main class="app-shell">
@@ -57,8 +57,8 @@
               <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="morning" placeholder="例如 132.0">
             </label>
             <label>
-              <span>早餐后称重</span>
-              <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="breakfastAfter" placeholder="同一套外衣">
+              <span>早餐前穿衣称重</span>
+              <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="breakfastAfter" placeholder="换好衣服后">
             </label>
             <label class="dinner-before-field">
               <span>晚餐前称重</span>
@@ -171,7 +171,7 @@
           </div>
           <div class="calc-list">
             <div><span>衣物固定重量</span><strong id="clothingWeight">--</strong></div>
-            <div><span>早餐后净体重</span><strong id="breakfastNet">--</strong></div>
+            <div><span>晨起净体重</span><strong id="breakfastNet">--</strong></div>
             <div><span>晚餐前净体重</span><strong id="dinnerBeforeNet">--</strong></div>
             <div><span>晚餐后净体重</span><strong id="dinnerAfterNet">--</strong></div>
             <div><span>夜间总代谢减重</span><strong id="totalLoss">--</strong></div>
@@ -219,6 +219,6 @@
       </article>
     </template>
 
-    <script src="app.js?v=20260826t8"></script>
+    <script src="app.js?v=20260826t9"></script>
   </body>
 </html>
