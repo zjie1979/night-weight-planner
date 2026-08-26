@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <link rel="icon" href="icons/icon-192.png" sizes="192x192">
-    <link rel="stylesheet" href="styles.css?v=20260826t15">
+    <link rel="stylesheet" href="styles.css?v=20260826t16">
   </head>
   <body>
     <main class="app-shell">
@@ -150,17 +150,22 @@
             <h2 id="dinnerWeightTitle">晚秤记录</h2>
             <span class="pill" id="dinnerWeightDate">今日</span>
           </div>
-          <article class="dinner-weight-hero" id="dinnerWeightHero">
-            <span>今天晚餐后净体重</span>
-            <strong id="dinnerWeightNet">--</strong>
-            <small id="dinnerWeightCompare">先录入晚餐后称重</small>
-          </article>
-          <div class="field-grid one-col">
+          <div class="dinner-after-entry">
+            <div>
+              <span class="entry-kicker">今晚最后一步</span>
+              <h3>录入晚餐后体重</h3>
+              <p>穿早餐那套衣服称重，系统会自动扣除衣物重量。</p>
+            </div>
             <label>
               <span>晚餐后称重</span>
               <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="done" id="dinnerAfter" placeholder="同早餐那套衣服">
             </label>
           </div>
+          <article class="dinner-weight-hero" id="dinnerWeightHero">
+            <span>今天晚餐后净体重</span>
+            <strong id="dinnerWeightNet">--</strong>
+            <small id="dinnerWeightCompare">先录入晚餐后称重</small>
+          </article>
           <div class="dinner-compare-grid">
             <article>
               <span>前一天晚秤</span>
@@ -295,6 +300,6 @@
       </article>
     </template>
 
-    <script src="app.js?v=20260826t15"></script>
+    <script src="app.js?v=20260826t16"></script>
   </body>
 </html>
