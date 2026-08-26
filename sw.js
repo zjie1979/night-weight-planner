@@ -1,9 +1,9 @@
-const CACHE_NAME = "night-weight-planner-20260826t11";
+const CACHE_NAME = "night-weight-planner-20260826t12";
 const ASSETS = [
   ".",
   "index.html",
-  "styles.css?v=20260826t11",
-  "app.js?v=20260826t11",
+  "styles.css?v=20260826t12",
+  "app.js?v=20260826t12",
   "manifest.webmanifest",
   "icons/icon-180.png",
   "icons/icon-192.png",

@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <link rel="icon" href="icons/icon-192.png" sizes="192x192">
-    <link rel="stylesheet" href="styles.css?v=20260826t11">
+    <link rel="stylesheet" href="styles.css?v=20260826t12">
   </head>
   <body>
     <main class="app-shell">
@@ -105,6 +105,7 @@
             <span>为了明早达标，今晚还能吃</span>
             <strong id="mealRemaining">--</strong>
             <small id="mealRemainingStatus">先录入晚餐前体重</small>
+            <small class="over-estimate" id="mealOverEstimate" hidden></small>
           </article>
           <div class="meal-progress" id="mealProgress">
             <div class="meal-progress-head">
@@ -194,7 +195,8 @@
             <div><span>晚餐总额度</span><strong id="dinnerLimitResult">--</strong></div>
             <div><span>晚餐实际摄入食物</span><strong id="dinnerActual">--</strong></div>
             <div><span>晚餐计划计入</span><strong id="plannedDinnerResult">0 克</strong></div>
-            <div><span>晚餐剩余额度</span><strong id="dinnerRemainingResult">--</strong></div>
+            <div><span>按晚餐计划预估明早</span><strong id="planNextMorning">--</strong></div>
+            <div><span>晚餐剩余/超额</span><strong id="dinnerRemainingResult">--</strong></div>
           </div>
           <p class="warning" id="warningText" hidden></p>
         </section>
@@ -234,6 +236,6 @@
       </article>
     </template>
 
-    <script src="app.js?v=20260826t11"></script>
+    <script src="app.js?v=20260826t12"></script>
   </body>
 </html>

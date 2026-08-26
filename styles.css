@@ -476,6 +476,11 @@ input:focus {
   margin-top: 9px;
 }
 
+.meal-remaining .over-estimate {
+  color: var(--coral);
+  font-weight: 800;
+}
+
 .meal-progress.alert {
   border-color: rgba(201, 79, 61, 0.42);
   background: var(--coral-soft);
