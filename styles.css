@@ -215,6 +215,36 @@ label span {
   line-height: 1.25;
 }
 
+.dinner-before-field {
+  align-content: start;
+}
+
+.mini-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  height: 32px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.mini-seg {
+  min-width: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.mini-seg.is-active {
+  background: var(--green-soft);
+  color: var(--green);
+  font-weight: 700;
+}
+
 .decimal-input {
   width: 100%;
   min-width: 0;

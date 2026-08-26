@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t7";
+  const VERSION = "20260826t8";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
   const FOOD_TYPES = {
@@ -33,6 +33,7 @@
     morning: "",
     breakfastAfter: "",
     dinnerBefore: "",
+    dinnerBeforeMode: "net",
     dinnerAfter: "",
     targetReduction: "",
     lossBeforeSleep: "",
@@ -57,6 +58,7 @@
       "mealPlanCard",
       "clothingWeight",
       "breakfastNet",
+      "dinnerBeforeNet",
       "dinnerAfterNet",
       "totalLoss",
       "targetMorning",
@@ -122,6 +124,10 @@
 
     document.querySelectorAll("[data-unit]").forEach((button) => {
       button.addEventListener("click", () => switchUnit(button.dataset.unit));
+    });
+
+    document.querySelectorAll("[data-dinner-before-mode]").forEach((button) => {
+      button.addEventListener("click", () => switchDinnerBeforeMode(button.dataset.dinnerBeforeMode));
     });
 
     document.querySelectorAll("[data-tab-target]").forEach((button) => {
@@ -257,6 +263,7 @@
     fieldIds.forEach((id) => {
       els[id].value = day.inputs[id] || "";
     });
+    updateDinnerBeforeModeButtons(day.inputs.dinnerBeforeMode || "net");
     updateUnitButtons();
   }
 
@@ -267,7 +274,26 @@
     fieldIds.forEach((id) => {
       day.inputs[id] = els[id].value;
     });
+    day.inputs.dinnerBeforeMode = normalizeDinnerBeforeMode(day.inputs.dinnerBeforeMode);
     saveState();
+  }
+
+  function switchDinnerBeforeMode(mode) {
+    const day = ensureDay(state.currentDate);
+    day.inputs.dinnerBeforeMode = normalizeDinnerBeforeMode(mode);
+    updateDinnerBeforeModeButtons(day.inputs.dinnerBeforeMode);
+    persistVisibleDay();
+    recalc();
+  }
+
+  function updateDinnerBeforeModeButtons(mode) {
+    document.querySelectorAll("[data-dinner-before-mode]").forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.dinnerBeforeMode === mode);
+    });
+  }
+
+  function normalizeDinnerBeforeMode(mode) {
+    return mode === "clothed" ? "clothed" : "net";
   }
 
   function switchUnit(nextUnit) {
@@ -294,7 +320,7 @@
   function getCalculations() {
     const morningJin = toJin(readNumber("morning"));
     const breakfastAfterJin = toJin(readNumber("breakfastAfter"));
-    const dinnerBeforeJin = toJin(readNumber("dinnerBefore"));
+    const dinnerBeforeScaleJin = toJin(readNumber("dinnerBefore"));
     const dinnerAfterJin = toJin(readNumber("dinnerAfter"));
     const rawTargetReductionJin = toJin(readNumber("targetReduction"));
     const targetReductionJin = isFiniteNumber(rawTargetReductionJin)
@@ -309,6 +335,10 @@
     const clothingJin = isFiniteNumber(clothingFromToday)
       ? clothingFromToday
       : state.defaults.clothingJin;
+    const dinnerBeforeMode = normalizeDinnerBeforeMode(ensureDay(state.currentDate).inputs.dinnerBeforeMode);
+    const dinnerBeforeNetJin = dinnerBeforeMode === "clothed" && allNumbers(dinnerBeforeScaleJin, clothingJin)
+      ? dinnerBeforeScaleJin - clothingJin
+      : dinnerBeforeScaleJin;
     const totalLossJin = sumKnown(lossBeforeSleepJin, sleepLossJin);
     const dinnerAfterNetJin = allNumbers(dinnerAfterJin, clothingJin)
       ? dinnerAfterJin - clothingJin
@@ -319,12 +349,12 @@
     const targetMorningJin = isFiniteNumber(morningJin)
       ? morningJin - targetReductionJin
       : null;
-    const dinnerLimitRawJin = allNumbers(targetMorningJin, dinnerBeforeJin, totalLossJin)
-      ? targetMorningJin - dinnerBeforeJin + totalLossJin
+    const dinnerLimitRawJin = allNumbers(targetMorningJin, dinnerBeforeNetJin, totalLossJin)
+      ? targetMorningJin - dinnerBeforeNetJin + totalLossJin
       : null;
     const dinnerLimitJin = isFiniteNumber(dinnerLimitRawJin) ? Math.max(0, dinnerLimitRawJin) : null;
-    const dinnerActualJin = allNumbers(dinnerAfterNetJin, dinnerBeforeJin)
-      ? dinnerAfterNetJin - dinnerBeforeJin
+    const dinnerActualJin = allNumbers(dinnerAfterNetJin, dinnerBeforeNetJin)
+      ? dinnerAfterNetJin - dinnerBeforeNetJin
       : null;
     const predictionDeltaJin = allNumbers(nextMorningJin, targetMorningJin)
       ? nextMorningJin - targetMorningJin
@@ -333,7 +363,9 @@
     return {
       morningJin,
       breakfastAfterJin,
-      dinnerBeforeJin,
+      dinnerBeforeScaleJin,
+      dinnerBeforeNetJin,
+      dinnerBeforeMode,
       dinnerAfterJin,
       targetReductionJin,
       lossBeforeSleepJin,
@@ -362,6 +394,7 @@
 
     setValue("clothingWeight", calc.clothingJin);
     setValue("breakfastNet", calc.morningJin);
+    setValue("dinnerBeforeNet", calc.dinnerBeforeNetJin);
     setValue("dinnerAfterNet", calc.dinnerAfterNetJin);
     setValue("totalLoss", calc.totalLossJin);
     setValue("targetMorning", calc.targetMorningJin);
@@ -587,14 +620,18 @@
 
   function calculateFromInputs(inputs) {
     const oldValues = {};
+    const currentDay = ensureDay(state.currentDate);
+    const oldDinnerBeforeMode = currentDay.inputs.dinnerBeforeMode;
     fieldIds.forEach((id) => {
       oldValues[id] = els[id] ? els[id].value : "";
       if (els[id]) els[id].value = inputs[id] || "";
     });
+    currentDay.inputs.dinnerBeforeMode = normalizeDinnerBeforeMode(inputs.dinnerBeforeMode);
     const calc = getCalculations();
     fieldIds.forEach((id) => {
       if (els[id]) els[id].value = oldValues[id];
     });
+    currentDay.inputs.dinnerBeforeMode = oldDinnerBeforeMode;
     return calc;
   }
 
