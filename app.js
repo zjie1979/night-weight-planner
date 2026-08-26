@@ -1,9 +1,23 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t5";
+  const VERSION = "20260826t6";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
+  const FOOD_TYPES = {
+    solid: { label: "固体", factor: 1 },
+    liquid: { label: "液体", factor: 0.1 },
+    soft: { label: "酸奶/粥", factor: 0.3 },
+    produce: { label: "蔬果", factor: 0.7 }
+  };
+  const SOFT_KEYWORDS = ["酸奶", "酸乳", "粥", "稀饭", "米糊", "芝麻糊", "藕粉"];
+  const LIQUID_KEYWORDS = ["牛奶", "豆浆", "果汁", "咖啡", "奶茶", "饮料", "可乐", "气泡水", "矿泉水", "水", "汤", "茶", "酒", "汁"];
+  const PRODUCE_KEYWORDS = [
+    "蔬菜", "水果", "苹果", "香蕉", "橙", "橘", "梨", "桃", "葡萄", "西瓜", "哈密瓜", "草莓", "蓝莓",
+    "樱桃", "猕猴桃", "火龙果", "芒果", "菠萝", "柚子", "柠檬", "荔枝", "龙眼", "山竹", "榴莲",
+    "青菜", "白菜", "生菜", "菠菜", "油麦菜", "芹菜", "黄瓜", "冬瓜", "南瓜", "苦瓜", "茄子",
+    "番茄", "西红柿", "土豆", "洋葱", "胡萝卜", "萝卜", "山药", "玉米", "蘑菇", "香菇", "木耳"
+  ];
 
   const fieldIds = [
     "morning",
@@ -27,6 +41,7 @@
 
   const state = loadState();
   const els = {};
+  let selectedFoodType = "solid";
 
   document.addEventListener("DOMContentLoaded", init);
 
@@ -37,12 +52,16 @@
       "predictionDelta",
       "dinnerLimit",
       "dinnerStatus",
+      "plannedDinner",
+      "plannedDinnerStatus",
+      "mealPlanCard",
       "clothingWeight",
       "breakfastNet",
       "dinnerAfterNet",
       "totalLoss",
       "targetMorning",
       "dinnerActual",
+      "plannedDinnerResult",
       "savedClothing",
       "warningText",
       "historyList",
@@ -51,7 +70,20 @@
       "resetDay",
       "exportData",
       "predictionCard",
-      "dinnerLimitCard"
+      "dinnerLimitCard",
+      "mealBudget",
+      "mealProgress",
+      "mealProgressText",
+      "mealBarFill",
+      "mealFoodName",
+      "mealFoodGrams",
+      "mealPreviewLabel",
+      "mealPreviewWeight",
+      "mealMessage",
+      "clearMealDraft",
+      "addMealItem",
+      "mealList",
+      "mealItemCount"
     ].forEach((id) => {
       els[id] = document.getElementById(id);
     });
@@ -115,13 +147,32 @@
     els.resetDay.addEventListener("click", () => {
       const day = ensureDay(state.currentDate);
       day.inputs = emptyInputs();
+      day.mealItems = [];
       applyDefaultsToVisibleInputs(day.inputs);
+      clearMealDraft();
       hydrateInputs();
       saveState();
       recalc();
     });
 
     els.exportData.addEventListener("click", exportData);
+
+    document.querySelectorAll("[data-food-type]").forEach((button) => {
+      button.addEventListener("click", () => selectFoodType(button.dataset.foodType));
+    });
+    els.mealFoodName.addEventListener("input", () => {
+      const inferred = inferFoodType(els.mealFoodName.value);
+      if (els.mealFoodName.value.trim()) selectFoodType(inferred);
+      updateMealPreview();
+    });
+    els.mealFoodGrams.addEventListener("input", updateMealPreview);
+    els.clearMealDraft.addEventListener("click", clearMealDraft);
+    els.addMealItem.addEventListener("click", addMealItem);
+    els.mealList.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-meal-action]");
+      if (!button) return;
+      deleteMealItem(button.dataset.id);
+    });
   }
 
   function switchTab(nextTab) {
@@ -175,9 +226,10 @@
 
   function ensureDay(dateKey) {
     if (!state.days[dateKey]) {
-      state.days[dateKey] = { date: dateKey, inputs: emptyInputs(), createdAt: new Date().toISOString() };
+      state.days[dateKey] = { date: dateKey, inputs: emptyInputs(), mealItems: [], createdAt: new Date().toISOString() };
       applyDefaultsToVisibleInputs(state.days[dateKey].inputs);
     }
+    if (!Array.isArray(state.days[dateKey].mealItems)) state.days[dateKey].mealItems = [];
     return state.days[dateKey];
   }
 
@@ -311,6 +363,7 @@
     setValue("nextMorning", calc.nextMorningJin);
     els.dinnerLimit.textContent = displayFood(calc.dinnerLimitJin);
     els.dinnerActual.textContent = displayFood(calc.dinnerActualJin);
+    renderMealPlan(calc);
 
     els.savedClothing.textContent = `衣物默认 ${display(calc.clothingJin)}`;
     els.predictionDelta.textContent = isFiniteNumber(calc.predictionDeltaJin)
@@ -337,18 +390,164 @@
     renderHistory(calc);
   }
 
+  function renderMealPlan(calc) {
+    const day = ensureDay(state.currentDate);
+    const mealItems = normalizeMealItems(day.mealItems);
+    day.mealItems = mealItems;
+    const plannedGrams = mealItemsTotal(mealItems);
+    const limitGrams = isFiniteNumber(calc.dinnerLimitJin) ? round(calc.dinnerLimitJin * 500, 1) : null;
+    const remaining = isFiniteNumber(limitGrams) ? round(limitGrams - plannedGrams, 1) : null;
+    const percent = isFiniteNumber(limitGrams) && limitGrams > 0 ? Math.min(100, Math.round((plannedGrams / limitGrams) * 100)) : 0;
+    const isOver = isFiniteNumber(remaining) && remaining < 0;
+
+    els.plannedDinner.textContent = `${formatPlain(plannedGrams)} 克`;
+    els.plannedDinnerResult.textContent = `${formatPlain(plannedGrams)} 克`;
+    els.mealBudget.textContent = `上限 ${isFiniteNumber(limitGrams) ? `${formatPlain(limitGrams)} 克` : "--"}`;
+    els.mealProgressText.textContent = `${formatPlain(plannedGrams)} / ${isFiniteNumber(limitGrams) ? formatPlain(limitGrams) : "--"} 克`;
+    els.mealBarFill.style.width = `${percent}%`;
+    els.mealPlanCard.classList.toggle("alert", isOver);
+    els.mealProgress.classList.toggle("alert", isOver);
+    if (isOver) {
+      els.plannedDinnerStatus.textContent = `计划已超 ${formatPlain(Math.abs(remaining))} 克`;
+    } else if (isFiniteNumber(remaining)) {
+      els.plannedDinnerStatus.textContent = `计划还剩 ${formatPlain(remaining)} 克`;
+    } else {
+      els.plannedDinnerStatus.textContent = "先录入晚餐前体重";
+    }
+    els.mealItemCount.textContent = `${mealItems.length} 项`;
+    renderMealList(mealItems);
+    updateMealPreview();
+  }
+
+  function normalizeMealItems(items) {
+    return (Array.isArray(items) ? items : [])
+      .filter((item) => item && Number(item.grams) > 0 && FOOD_TYPES[item.type])
+      .map((item) => ({
+        id: String(item.id || `${Date.now()}-${Math.random()}`),
+        name: String(item.name || FOOD_TYPES[item.type].label).trim().slice(0, 30),
+        grams: round(Number(item.grams), 1),
+        type: item.type,
+        createdAt: Number(item.createdAt) || Date.now()
+      }));
+  }
+
+  function mealItemsTotal(items) {
+    return round(items.reduce((sum, item) => sum + effectiveMealGrams(item), 0), 1);
+  }
+
+  function effectiveMealGrams(item) {
+    return round(item.grams * FOOD_TYPES[item.type].factor, 1);
+  }
+
+  function renderMealList(items) {
+    els.mealList.replaceChildren();
+    if (!items.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "还没有晚餐计划";
+      els.mealList.appendChild(empty);
+      return;
+    }
+    items
+      .slice()
+      .sort((a, b) => a.createdAt - b.createdAt)
+      .forEach((item) => {
+        const type = FOOD_TYPES[item.type];
+        const row = document.createElement("article");
+        row.className = "meal-item";
+        row.innerHTML = `
+          <div>
+            <strong>${escapeHTML(item.name)}</strong>
+            <span>${type.label} · 实际 ${formatPlain(item.grams)} 克 · 计入 ${formatPlain(effectiveMealGrams(item))} 克</span>
+          </div>
+          <button class="icon-button small" type="button" data-meal-action="delete" data-id="${escapeHTML(item.id)}" aria-label="删除 ${escapeHTML(item.name)}">
+            <span aria-hidden="true">X</span>
+          </button>`;
+        els.mealList.appendChild(row);
+      });
+  }
+
+  function selectFoodType(type) {
+    if (!FOOD_TYPES[type]) return;
+    selectedFoodType = type;
+    document.querySelectorAll("[data-food-type]").forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.foodType === type);
+    });
+    updateMealPreview();
+  }
+
+  function inferFoodType(food) {
+    const normalized = String(food || "").replace(/\s+/g, "");
+    if (SOFT_KEYWORDS.some((keyword) => normalized.includes(keyword))) return "soft";
+    if (LIQUID_KEYWORDS.some((keyword) => normalized.includes(keyword))) return "liquid";
+    if (PRODUCE_KEYWORDS.some((keyword) => normalized.includes(keyword))) return "produce";
+    return "solid";
+  }
+
+  function updateMealPreview() {
+    if (!els.mealFoodGrams) return;
+    const grams = parseLooseNumber(els.mealFoodGrams.value);
+    const type = FOOD_TYPES[selectedFoodType];
+    const effective = isFiniteNumber(grams) && grams > 0 ? grams * type.factor : 0;
+    els.mealPreviewLabel.textContent = `${type.label}按 ${formatPlain(type.factor * 100)}% 计入`;
+    els.mealPreviewWeight.textContent = `${formatPlain(effective)} 克`;
+  }
+
+  function addMealItem() {
+    const name = els.mealFoodName.value.trim();
+    const grams = parseLooseNumber(els.mealFoodGrams.value);
+    if (!name) {
+      els.mealMessage.textContent = "请输入食物名称。";
+      els.mealFoodName.focus();
+      return;
+    }
+    if (!isFiniteNumber(grams) || grams <= 0 || grams > 9999) {
+      els.mealMessage.textContent = "请输入 0.1 到 9999 克之间的食物重量。";
+      els.mealFoodGrams.focus();
+      return;
+    }
+    const day = ensureDay(state.currentDate);
+    day.mealItems.push({
+      id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      name: name.slice(0, 30),
+      grams: round(grams, 1),
+      type: selectedFoodType,
+      createdAt: Date.now()
+    });
+    day.updatedAt = new Date().toISOString();
+    saveState();
+    clearMealDraft();
+    recalc();
+  }
+
+  function clearMealDraft() {
+    els.mealFoodName.value = "";
+    els.mealFoodGrams.value = "";
+    els.mealMessage.textContent = "";
+    selectFoodType("solid");
+    updateMealPreview();
+  }
+
+  function deleteMealItem(id) {
+    const day = ensureDay(state.currentDate);
+    day.mealItems = day.mealItems.filter((item) => item.id !== id);
+    day.updatedAt = new Date().toISOString();
+    saveState();
+    recalc();
+  }
+
   function renderHistory(currentCalc) {
     const template = document.getElementById("historyItemTemplate");
     els.historyList.replaceChildren();
     const rows = Object.entries(state.days)
       .map(([date, day]) => ({ date, day, calc: calculateFromInputs(day.inputs) }))
-      .filter((row) => hasAnyInput(row.day.inputs))
+      .filter((row) => hasAnyInput(row.day))
       .sort((a, b) => b.date.localeCompare(a.date));
 
     rows.forEach((row) => {
       const node = template.content.firstElementChild.cloneNode(true);
       node.querySelector(".item-date").textContent = row.date;
-      node.querySelector(".item-line").textContent = historyLine(row.calc);
+      node.querySelector(".item-line").textContent = historyLine(row.calc, row.day);
       const button = node.querySelector(".delete-history");
       button.addEventListener("click", () => {
         delete state.days[row.date];
@@ -385,12 +584,13 @@
     return calc;
   }
 
-  function historyLine(calc) {
+  function historyLine(calc, day) {
     const morning = display(calc.morningJin);
     const target = display(calc.targetMorningJin);
     const predicted = display(calc.nextMorningJin);
     const dinner = displayFood(calc.dinnerActualJin);
-    return `晨起 ${morning} · 目标 ${target} · 晚餐 ${dinner} · 预测 ${predicted}`;
+    const planned = `${formatPlain(mealItemsTotal(normalizeMealItems(day.mealItems)))} 克`;
+    return `晨起 ${morning} · 目标 ${target} · 计划 ${planned} · 晚餐 ${dinner} · 预测 ${predicted}`;
   }
 
   function renderChart(rows) {
@@ -509,8 +709,19 @@
     return typeof value === "number" && Number.isFinite(value);
   }
 
-  function hasAnyInput(inputs) {
-    return ["morning", "breakfastAfter", "dinnerBefore", "dinnerAfter"].some((id) => inputs[id] !== "");
+  function hasAnyInput(day) {
+    return ["morning", "breakfastAfter", "dinnerBefore", "dinnerAfter"].some((id) => day.inputs[id] !== "") ||
+      normalizeMealItems(day.mealItems).length > 0;
+  }
+
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>'"]/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "'": "&#039;",
+      "\"": "&quot;"
+    })[character]);
   }
 
   function todayKey() {

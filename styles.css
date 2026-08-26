@@ -119,6 +119,11 @@ h1 {
   margin-bottom: 12px;
 }
 
+#mealPlanCard {
+  grid-column: 1 / -1;
+  min-height: 88px;
+}
+
 .metric {
   min-height: 104px;
   padding: 14px;
@@ -270,6 +275,12 @@ input:focus {
   color: var(--blue);
 }
 
+.text-button.primary-action {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
 .pill {
   max-width: 55%;
   padding: 6px 9px;
@@ -343,6 +354,168 @@ input:focus {
   line-height: 1.35;
 }
 
+.meal-progress {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfa;
+}
+
+.meal-progress.alert {
+  border-color: rgba(201, 79, 61, 0.42);
+  background: var(--coral-soft);
+}
+
+.meal-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.meal-progress-head span {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.meal-progress-head strong {
+  font-size: 0.95rem;
+  text-align: right;
+}
+
+.meal-bar {
+  height: 9px;
+  border-radius: 999px;
+  background: #e7eee9;
+  overflow: hidden;
+}
+
+.meal-bar span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--green);
+  transition: width 160ms ease;
+}
+
+.meal-progress.alert .meal-bar span {
+  background: var(--coral);
+}
+
+.meal-entry-grid {
+  margin-top: 12px;
+}
+
+.food-type-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.food-type {
+  min-height: 58px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+}
+
+.food-type.is-active {
+  border-color: var(--green);
+  background: var(--green-soft);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+.food-type strong,
+.food-type span {
+  display: block;
+}
+
+.food-type strong {
+  font-size: 0.88rem;
+}
+
+.food-type span {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.meal-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.meal-preview span {
+  font-size: 0.82rem;
+}
+
+.meal-preview strong {
+  font-size: 1rem;
+  text-align: right;
+}
+
+.form-message {
+  min-height: 18px;
+  margin-top: 8px;
+  color: var(--coral);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.meal-actions {
+  justify-content: stretch;
+}
+
+.meal-actions .text-button {
+  flex: 1;
+}
+
+.meal-list {
+  display: grid;
+  gap: 8px;
+}
+
+.meal-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfa;
+}
+
+.meal-item strong,
+.meal-item span {
+  display: block;
+}
+
+.meal-item strong {
+  font-size: 0.92rem;
+}
+
+.meal-item span {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
 .chart-wrap {
   width: 100%;
   aspect-ratio: 8 / 3;
@@ -403,8 +576,8 @@ input:focus {
   bottom: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
   width: min(100%, 760px);
   margin: 0 auto;
   padding: 8px 12px max(8px, env(safe-area-inset-bottom));
@@ -418,6 +591,7 @@ input:focus {
   border: 0;
   border-radius: 8px;
   background: transparent;
+  font-size: 0.86rem;
   color: var(--muted);
   font-size: 0.9rem;
   font-weight: 700;
