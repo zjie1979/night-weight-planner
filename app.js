@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t16";
+  const VERSION = "20260826t17";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
   const FOOD_TYPES = {
