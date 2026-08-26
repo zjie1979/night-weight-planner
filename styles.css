@@ -361,6 +361,44 @@ input:focus {
   background: #fbfcfa;
 }
 
+.meal-remaining {
+  min-height: 112px;
+  margin-bottom: 12px;
+  padding: 15px;
+  border: 1px solid rgba(18, 115, 95, 0.22);
+  border-radius: 8px;
+  background: var(--green-soft);
+}
+
+.meal-remaining.alert {
+  border-color: rgba(201, 79, 61, 0.42);
+  background: var(--coral-soft);
+}
+
+.meal-remaining span,
+.meal-remaining small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.meal-remaining strong {
+  display: block;
+  margin-top: 10px;
+  color: var(--green);
+  font-size: clamp(2rem, 10vw, 2.8rem);
+  line-height: 1;
+}
+
+.meal-remaining.alert strong {
+  color: var(--coral);
+}
+
+.meal-remaining small {
+  margin-top: 9px;
+}
+
 .meal-progress.alert {
   border-color: rgba(201, 79, 61, 0.42);
   background: var(--coral-soft);

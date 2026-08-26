@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t6";
+  const VERSION = "20260826t7";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
   const FOOD_TYPES = {
@@ -60,8 +60,10 @@
       "dinnerAfterNet",
       "totalLoss",
       "targetMorning",
+      "dinnerLimitResult",
       "dinnerActual",
       "plannedDinnerResult",
+      "dinnerRemainingResult",
       "savedClothing",
       "warningText",
       "historyList",
@@ -72,6 +74,9 @@
       "predictionCard",
       "dinnerLimitCard",
       "mealBudget",
+      "mealRemainingCard",
+      "mealRemaining",
+      "mealRemainingStatus",
       "mealProgress",
       "mealProgressText",
       "mealBarFill",
@@ -362,6 +367,7 @@
     setValue("targetMorning", calc.targetMorningJin);
     setValue("nextMorning", calc.nextMorningJin);
     els.dinnerLimit.textContent = displayFood(calc.dinnerLimitJin);
+    els.dinnerLimitResult.textContent = displayFood(calc.dinnerLimitJin);
     els.dinnerActual.textContent = displayFood(calc.dinnerActualJin);
     renderMealPlan(calc);
 
@@ -372,19 +378,18 @@
 
     const overLimit = allNumbers(calc.dinnerActualJin, calc.dinnerLimitJin) &&
       calc.dinnerActualJin > calc.dinnerLimitJin;
-    els.dinnerLimitCard.classList.toggle("alert", overLimit);
     els.warningText.hidden = !overLimit;
+    els.dinnerLimitCard.classList.toggle("alert", isFiniteNumber(calc.dinnerLimitRawJin) && calc.dinnerLimitRawJin < 0);
     if (overLimit) {
       const excess = calc.dinnerActualJin - calc.dinnerLimitJin;
-      els.dinnerStatus.textContent = `已超 ${displayFood(excess)}`;
       els.warningText.textContent = `晚餐摄入食物重量已超过目标上限 ${displayFood(excess)}，按当前代谢值推算，明早可能高于明日目标体重。`;
-    } else if (isFiniteNumber(calc.dinnerLimitRawJin) && calc.dinnerLimitRawJin < 0) {
+    }
+    if (isFiniteNumber(calc.dinnerLimitRawJin) && calc.dinnerLimitRawJin < 0) {
       els.dinnerStatus.textContent = "晚餐前已无余量";
-    } else if (isFiniteNumber(calc.dinnerActualJin) && isFiniteNumber(calc.dinnerLimitJin)) {
-      const remain = calc.dinnerLimitJin - calc.dinnerActualJin;
-      els.dinnerStatus.textContent = `仍有余量 ${displayFood(remain)}`;
+    } else if (isFiniteNumber(calc.dinnerLimitJin)) {
+      els.dinnerStatus.textContent = "目标总额度";
     } else {
-      els.dinnerStatus.textContent = "按目标守住上限";
+      els.dinnerStatus.textContent = "先录入晚餐前体重";
     }
 
     renderHistory(calc);
@@ -397,22 +402,31 @@
     const plannedGrams = mealItemsTotal(mealItems);
     const limitGrams = isFiniteNumber(calc.dinnerLimitJin) ? round(calc.dinnerLimitJin * 500, 1) : null;
     const remaining = isFiniteNumber(limitGrams) ? round(limitGrams - plannedGrams, 1) : null;
+    const safeRemaining = isFiniteNumber(remaining) ? Math.max(0, remaining) : null;
     const percent = isFiniteNumber(limitGrams) && limitGrams > 0 ? Math.min(100, Math.round((plannedGrams / limitGrams) * 100)) : 0;
     const isOver = isFiniteNumber(remaining) && remaining < 0;
 
-    els.plannedDinner.textContent = `${formatPlain(plannedGrams)} 克`;
+    els.plannedDinner.textContent = isFiniteNumber(safeRemaining) ? `${formatPlain(safeRemaining)} 克` : "--";
     els.plannedDinnerResult.textContent = `${formatPlain(plannedGrams)} 克`;
+    els.dinnerRemainingResult.textContent = isFiniteNumber(safeRemaining) ? `${formatPlain(safeRemaining)} 克` : "--";
     els.mealBudget.textContent = `上限 ${isFiniteNumber(limitGrams) ? `${formatPlain(limitGrams)} 克` : "--"}`;
+    els.mealRemaining.textContent = isFiniteNumber(safeRemaining) ? `${formatPlain(safeRemaining)} 克` : "--";
     els.mealProgressText.textContent = `${formatPlain(plannedGrams)} / ${isFiniteNumber(limitGrams) ? formatPlain(limitGrams) : "--"} 克`;
     els.mealBarFill.style.width = `${percent}%`;
     els.mealPlanCard.classList.toggle("alert", isOver);
+    els.mealRemainingCard.classList.toggle("alert", isOver);
     els.mealProgress.classList.toggle("alert", isOver);
     if (isOver) {
-      els.plannedDinnerStatus.textContent = `计划已超 ${formatPlain(Math.abs(remaining))} 克`;
+      const overText = `计划已超 ${formatPlain(Math.abs(remaining))} 克`;
+      els.plannedDinnerStatus.textContent = overText;
+      els.mealRemainingStatus.textContent = overText;
     } else if (isFiniteNumber(remaining)) {
-      els.plannedDinnerStatus.textContent = `计划还剩 ${formatPlain(remaining)} 克`;
+      const statusText = `总额度 ${formatPlain(limitGrams)} 克 · 已计划 ${formatPlain(plannedGrams)} 克`;
+      els.plannedDinnerStatus.textContent = statusText;
+      els.mealRemainingStatus.textContent = statusText;
     } else {
       els.plannedDinnerStatus.textContent = "先录入晚餐前体重";
+      els.mealRemainingStatus.textContent = "先录入晚餐前体重";
     }
     els.mealItemCount.textContent = `${mealItems.length} 项`;
     renderMealList(mealItems);

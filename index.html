@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <link rel="icon" href="icons/icon-192.png" sizes="192x192">
-    <link rel="stylesheet" href="styles.css?v=20260826t6">
+    <link rel="stylesheet" href="styles.css?v=20260826t7">
   </head>
   <body>
     <main class="app-shell">
@@ -35,13 +35,13 @@
             <small id="predictionDelta">等待输入晚餐后称重</small>
           </article>
           <article class="metric" id="dinnerLimitCard">
-            <span>晚餐最多可吃</span>
+            <span>晚餐总额度</span>
             <strong id="dinnerLimit">--</strong>
-            <small id="dinnerStatus">按目标守住上限</small>
+            <small id="dinnerStatus">按目标反推</small>
           </article>
           <article class="metric" id="mealPlanCard">
-            <span>晚餐计划计入</span>
-            <strong id="plannedDinner">0 克</strong>
+            <span>今晚还能吃</span>
+            <strong id="plannedDinner">--</strong>
             <small id="plannedDinnerStatus">先添加晚餐食物</small>
           </article>
         </section>
@@ -78,6 +78,11 @@
             <h2 id="mealTitle">晚餐计划</h2>
             <span class="pill" id="mealBudget">上限 --</span>
           </div>
+          <article class="meal-remaining" id="mealRemainingCard">
+            <span>为了明早达标，今晚还能吃</span>
+            <strong id="mealRemaining">--</strong>
+            <small id="mealRemainingStatus">先录入晚餐前体重</small>
+          </article>
           <div class="meal-progress" id="mealProgress">
             <div class="meal-progress-head">
               <span>已计划计入</span>
@@ -166,8 +171,10 @@
             <div><span>晚餐后净体重</span><strong id="dinnerAfterNet">--</strong></div>
             <div><span>夜间总代谢减重</span><strong id="totalLoss">--</strong></div>
             <div><span>明日目标晨重</span><strong id="targetMorning">--</strong></div>
+            <div><span>晚餐总额度</span><strong id="dinnerLimitResult">--</strong></div>
             <div><span>晚餐实际摄入食物</span><strong id="dinnerActual">--</strong></div>
             <div><span>晚餐计划计入</span><strong id="plannedDinnerResult">0 克</strong></div>
+            <div><span>晚餐剩余额度</span><strong id="dinnerRemainingResult">--</strong></div>
           </div>
           <p class="warning" id="warningText" hidden></p>
         </section>
@@ -207,6 +214,6 @@
       </article>
     </template>
 
-    <script src="app.js?v=20260826t6"></script>
+    <script src="app.js?v=20260826t7"></script>
   </body>
 </html>
