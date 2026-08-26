@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t9";
+  const VERSION = "20260826t10";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
   const FOOD_TYPES = {
@@ -33,7 +33,7 @@
     morning: "",
     breakfastAfter: "",
     dinnerBefore: "",
-    dinnerBeforeMode: "net",
+    dinnerBeforeMode: "clothed",
     dinnerAfter: "",
     targetReduction: "",
     lossBeforeSleep: "",
@@ -263,7 +263,7 @@
     fieldIds.forEach((id) => {
       els[id].value = day.inputs[id] || "";
     });
-    updateDinnerBeforeModeButtons(day.inputs.dinnerBeforeMode || "net");
+    updateDinnerBeforeModeButtons(normalizeDinnerBeforeMode(day.inputs.dinnerBeforeMode));
     updateUnitButtons();
   }
 
@@ -293,7 +293,7 @@
   }
 
   function normalizeDinnerBeforeMode(mode) {
-    return mode === "clothed" ? "clothed" : "net";
+    return mode === "net" ? "net" : "clothed";
   }
 
   function switchUnit(nextUnit) {
