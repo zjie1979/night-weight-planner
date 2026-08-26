@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t2";
+  const VERSION = "20260826t3";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
 
@@ -413,7 +413,7 @@
 
   function parseLooseNumber(value) {
     if (value === null || value === undefined || value === "") return null;
-    const normalized = String(value).trim().replace(",", ".");
+    const normalized = String(value).trim().replace(/[，．。]/g, ".").replace(",", ".");
     if (!normalized) return null;
     const numeric = Number(normalized);
     return Number.isFinite(numeric) ? numeric : null;

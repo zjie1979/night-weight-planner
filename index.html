@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <link rel="icon" href="icons/icon-192.png" sizes="192x192">
-    <link rel="stylesheet" href="styles.css?v=20260826t2">
+    <link rel="stylesheet" href="styles.css?v=20260826t3">
   </head>
   <body>
     <main class="app-shell">
@@ -51,27 +51,27 @@
         <div class="field-grid">
           <label>
             <span>晨起空腹裸体重</span>
-            <input inputmode="decimal" type="number" step="0.1" min="0" id="morning" placeholder="例如 132.0">
+            <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="morning" placeholder="例如 132.0">
           </label>
           <label>
             <span>早餐后称重</span>
-            <input inputmode="decimal" type="number" step="0.1" min="0" id="breakfastAfter" placeholder="同一套外衣">
+            <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="breakfastAfter" placeholder="同一套外衣">
           </label>
           <label>
             <span>晚餐前净体重</span>
-            <input inputmode="decimal" type="number" step="0.1" min="0" id="dinnerBefore" placeholder="裸重或净重">
+            <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="dinnerBefore" placeholder="裸重或净重">
           </label>
           <label>
             <span>晚餐后称重</span>
-            <input inputmode="decimal" type="number" step="0.1" min="0" id="dinnerAfter" placeholder="同早餐外衣">
+            <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="dinnerAfter" placeholder="同早餐外衣">
           </label>
           <label>
             <span>晚餐后到睡前代谢</span>
-            <input inputmode="decimal" type="number" step="0.1" min="0" id="lossBeforeSleep" placeholder="可保存默认">
+            <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="lossBeforeSleep" placeholder="可保存默认">
           </label>
           <label>
             <span>睡眠夜间代谢</span>
-            <input inputmode="decimal" type="number" step="0.1" min="0" id="sleepLoss" placeholder="可保存默认">
+            <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="done" id="sleepLoss" placeholder="可保存默认">
           </label>
         </div>
         <div class="action-row">
@@ -119,6 +119,6 @@
       </article>
     </template>
 
-    <script src="app.js?v=20260826t2"></script>
+    <script src="app.js?v=20260826t3"></script>
   </body>
 </html>
