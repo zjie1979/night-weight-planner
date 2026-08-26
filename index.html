@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <link rel="icon" href="icons/icon-192.png" sizes="192x192">
-    <link rel="stylesheet" href="styles.css?v=20260826t10">
+    <link rel="stylesheet" href="styles.css?v=20260826t11">
   </head>
   <body>
     <main class="app-shell">
@@ -51,27 +51,46 @@
             <h2 id="entryTitle">今日录入</h2>
             <input id="entryDate" class="date-input" type="date" aria-label="记录日期">
           </div>
-          <div class="field-grid">
-            <label>
-              <span>晨起空腹裸体重</span>
-              <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="morning" placeholder="例如 132.0">
-            </label>
-            <label>
-              <span>早餐前穿衣称重</span>
-              <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="breakfastAfter" placeholder="换好衣服后">
-            </label>
-            <label class="dinner-before-field">
-              <span>晚餐前称重</span>
-              <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="dinnerBefore" placeholder="按下面选择">
-              <div class="mini-toggle" role="group" aria-label="晚餐前称重方式">
-                <button class="mini-seg" type="button" data-dinner-before-mode="net">净体重</button>
-                <button class="mini-seg is-active" type="button" data-dinner-before-mode="clothed">同套衣服</button>
-              </div>
-            </label>
-            <label>
-              <span>晚餐后称重</span>
-              <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="done" id="dinnerAfter" placeholder="同早餐外衣">
-            </label>
+          <div class="timeline-fields" aria-label="今日称重顺序">
+            <div class="step-field goal-step">
+              <span class="step-badge">目标</span>
+              <label>
+                <span>明日体重减少目标</span>
+                <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="targetReduction" placeholder="例如 0.4">
+              </label>
+            </div>
+            <div class="step-field">
+              <span class="step-badge">1</span>
+              <label>
+                <span>晨起空腹裸体重</span>
+                <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="morning" placeholder="例如 132.0">
+              </label>
+            </div>
+            <div class="step-field">
+              <span class="step-badge">2</span>
+              <label>
+                <span>早餐前穿衣称重</span>
+                <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="breakfastAfter" placeholder="换好衣服后">
+              </label>
+            </div>
+            <div class="step-field">
+              <span class="step-badge">3</span>
+              <label class="dinner-before-field">
+                <span>晚餐前称重</span>
+                <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="dinnerBefore" placeholder="穿早餐那套衣服">
+                <div class="mini-toggle" role="group" aria-label="晚餐前称重方式">
+                  <button class="mini-seg" type="button" data-dinner-before-mode="net">净体重</button>
+                  <button class="mini-seg is-active" type="button" data-dinner-before-mode="clothed">同套衣服</button>
+                </div>
+              </label>
+            </div>
+            <div class="step-field">
+              <span class="step-badge">4</span>
+              <label>
+                <span>晚餐后称重</span>
+                <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="done" id="dinnerAfter" placeholder="同早餐外衣">
+              </label>
+            </div>
           </div>
         </section>
       </section>
@@ -145,10 +164,6 @@
           </div>
           <div class="field-grid one-col">
             <label>
-              <span>明日体重减少目标</span>
-              <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="targetReduction" placeholder="例如 0.4">
-            </label>
-            <label>
               <span>晚餐后到睡前代谢</span>
               <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="next" id="lossBeforeSleep" placeholder="可保存默认">
             </label>
@@ -219,6 +234,6 @@
       </article>
     </template>
 
-    <script src="app.js?v=20260826t10"></script>
+    <script src="app.js?v=20260826t11"></script>
   </body>
 </html>
