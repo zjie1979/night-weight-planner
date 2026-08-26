@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t3";
+  const VERSION = "20260826t4";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
 
@@ -84,6 +84,10 @@
       button.addEventListener("click", () => switchUnit(button.dataset.unit));
     });
 
+    document.querySelectorAll("[data-tab-target]").forEach((button) => {
+      button.addEventListener("click", () => switchTab(button.dataset.tabTarget));
+    });
+
     els.saveDefaults.addEventListener("click", () => {
       const calc = getCalculations();
       if (isFiniteNumber(calc.clothingJin)) {
@@ -111,6 +115,22 @@
     });
 
     els.exportData.addEventListener("click", exportData);
+  }
+
+  function switchTab(nextTab) {
+    const pages = document.querySelectorAll("[data-tab]");
+    const pageExists = Array.from(pages).some((page) => page.dataset.tab === nextTab);
+    if (!pageExists) return;
+
+    pages.forEach((page) => {
+      const active = page.dataset.tab === nextTab;
+      page.hidden = !active;
+      page.classList.toggle("is-active", active);
+    });
+    document.querySelectorAll("[data-tab-target]").forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.tabTarget === nextTab);
+    });
+    window.scrollTo(0, 0);
   }
 
   function loadState() {
