@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t12";
+  const VERSION = "20260826t13";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
   const FOOD_TYPES = {
@@ -92,7 +92,15 @@
       "clearMealDraft",
       "addMealItem",
       "mealList",
-      "mealItemCount"
+      "mealItemCount",
+      "dinnerWeightDate",
+      "dinnerWeightHero",
+      "dinnerWeightNet",
+      "dinnerWeightCompare",
+      "previousDinnerWeight",
+      "dinnerWeightDelta",
+      "dinnerLogList",
+      "dinnerLogCount"
     ].forEach((id) => {
       els[id] = document.getElementById(id);
     });
@@ -109,13 +117,19 @@
   }
 
   function bindEvents() {
-    els.entryDate.addEventListener("change", () => {
-      persistVisibleDay();
-      state.currentDate = els.entryDate.value || todayKey();
+    els.entryDate.addEventListener("input", handleEntryDateChange);
+    els.entryDate.addEventListener("change", handleEntryDateChange);
+
+    function handleEntryDateChange() {
+      const nextDate = els.entryDate.value || todayKey();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDate)) return;
+      if (nextDate === state.currentDate) return;
+      persistVisibleDay(state.currentDate);
+      state.currentDate = nextDate;
       ensureDay(state.currentDate);
       hydrateInputs();
       recalc();
-    });
+    }
 
     fieldIds.forEach((id) => {
       els[id].addEventListener("input", () => {
@@ -269,8 +283,8 @@
     updateUnitButtons();
   }
 
-  function persistVisibleDay() {
-    const date = els.entryDate.value || state.currentDate || todayKey();
+  function persistVisibleDay(dateOverride) {
+    const date = dateOverride || els.entryDate.value || state.currentDate || todayKey();
     const day = ensureDay(date);
     day.updatedAt = new Date().toISOString();
     fieldIds.forEach((id) => {
@@ -428,6 +442,7 @@
     }
 
     renderHistory(calc);
+    renderDinnerWeight(calc);
   }
 
   function renderMealPlan(calc) {
@@ -600,6 +615,73 @@
     recalc();
   }
 
+  function renderDinnerWeight(calc) {
+    const previousDate = addDaysKey(state.currentDate, -1);
+    const previousDay = state.days[previousDate];
+    const previousCalc = previousDay ? calculateFromInputs(previousDay.inputs) : null;
+    const previousNet = previousCalc ? previousCalc.dinnerAfterNetJin : null;
+    const delta = allNumbers(calc.dinnerAfterNetJin, previousNet)
+      ? calc.dinnerAfterNetJin - previousNet
+      : null;
+
+    els.dinnerWeightDate.textContent = state.currentDate;
+    els.dinnerWeightNet.textContent = display(calc.dinnerAfterNetJin);
+    els.previousDinnerWeight.textContent = display(previousNet);
+    els.dinnerWeightDelta.textContent = dinnerDeltaText(delta);
+    els.dinnerWeightHero.classList.toggle("alert", isFiniteNumber(delta) && delta > 0);
+    els.dinnerWeightHero.classList.toggle("success", isFiniteNumber(delta) && delta < 0);
+    els.dinnerWeightDelta.classList.toggle("increase", isFiniteNumber(delta) && delta > 0);
+    els.dinnerWeightDelta.classList.toggle("decrease", isFiniteNumber(delta) && delta < 0);
+
+    if (!isFiniteNumber(calc.dinnerAfterNetJin)) {
+      els.dinnerWeightCompare.textContent = isFiniteNumber(calc.clothingJin)
+        ? "先录入晚餐后称重"
+        : "先录入晨起和早餐前穿衣称重";
+    } else if (isFiniteNumber(delta)) {
+      els.dinnerWeightCompare.textContent = delta === 0
+        ? "和前一天持平"
+        : `比前一天${delta > 0 ? "增加" : "减少"} ${display(Math.abs(delta))}`;
+    } else {
+      els.dinnerWeightCompare.textContent = "前一天未记录晚餐后体重";
+    }
+
+    renderDinnerLog();
+  }
+
+  function renderDinnerLog() {
+    const template = document.getElementById("dinnerLogItemTemplate");
+    els.dinnerLogList.replaceChildren();
+    const rows = Object.entries(state.days)
+      .map(([date, day]) => ({ date, calc: calculateFromInputs(day.inputs) }))
+      .filter((row) => isFiniteNumber(row.calc.dinnerAfterNetJin))
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    rows.forEach((row) => {
+      const node = template.content.firstElementChild.cloneNode(true);
+      const previous = state.days[addDaysKey(row.date, -1)];
+      const previousCalc = previous ? calculateFromInputs(previous.inputs) : null;
+      const delta = previousCalc && isFiniteNumber(previousCalc.dinnerAfterNetJin)
+        ? row.calc.dinnerAfterNetJin - previousCalc.dinnerAfterNetJin
+        : null;
+      node.querySelector(".dinner-log-date").textContent = row.date;
+      node.querySelector(".dinner-log-line").textContent =
+        `称重 ${display(row.calc.dinnerAfterJin)} · 净重 ${display(row.calc.dinnerAfterNetJin)}`;
+      const deltaNode = node.querySelector(".dinner-log-delta");
+      deltaNode.textContent = dinnerDeltaText(delta);
+      deltaNode.classList.toggle("increase", isFiniteNumber(delta) && delta > 0);
+      deltaNode.classList.toggle("decrease", isFiniteNumber(delta) && delta < 0);
+      els.dinnerLogList.appendChild(node);
+    });
+
+    els.dinnerLogCount.textContent = `${rows.length} 天`;
+    if (!rows.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "暂无晚秤记录";
+      els.dinnerLogList.appendChild(empty);
+    }
+  }
+
   function renderHistory(currentCalc) {
     const template = document.getElementById("historyItemTemplate");
     els.historyList.replaceChildren();
@@ -765,6 +847,12 @@
     return `按当前计划，明早约 ${display(nextMorningJin)} · ${deltaText}`;
   }
 
+  function dinnerDeltaText(deltaJin) {
+    if (!isFiniteNumber(deltaJin)) return "--";
+    if (Math.abs(deltaJin) < 0.005) return "持平";
+    return `${deltaJin > 0 ? "+" : "-"}${display(Math.abs(deltaJin))}`;
+  }
+
   function setValue(id, value) {
     els[id].textContent = display(value);
   }
@@ -811,6 +899,14 @@
     const now = new Date();
     const offset = now.getTimezoneOffset() * 60000;
     return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+  }
+
+  function addDaysKey(dateKey, days) {
+    const date = new Date(`${dateKey}T00:00:00`);
+    if (Number.isNaN(date.getTime())) return "";
+    date.setDate(date.getDate() + days);
+    const offset = date.getTimezoneOffset() * 60000;
+    return new Date(date.getTime() - offset).toISOString().slice(0, 10);
   }
 
   function updateUnitButtons() {

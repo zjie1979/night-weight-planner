@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#12735f">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <link rel="icon" href="icons/icon-192.png" sizes="192x192">
-    <link rel="stylesheet" href="styles.css?v=20260826t12">
+    <link rel="stylesheet" href="styles.css?v=20260826t13">
   </head>
   <body>
     <main class="app-shell">
@@ -84,13 +84,6 @@
                 </div>
               </label>
             </div>
-            <div class="step-field">
-              <span class="step-badge">4</span>
-              <label>
-                <span>晚餐后称重</span>
-                <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="done" id="dinnerAfter" placeholder="同早餐外衣">
-              </label>
-            </div>
           </div>
         </section>
       </section>
@@ -147,6 +140,44 @@
             <span class="pill" id="mealItemCount">0 项</span>
           </div>
           <div class="meal-list" id="mealList"></div>
+        </section>
+      </section>
+
+      <section class="tab-page" data-tab="dinnerWeight" aria-labelledby="dinnerWeightTitle" hidden>
+        <section class="panel dinner-weight-panel">
+          <div class="panel-heading">
+            <h2 id="dinnerWeightTitle">晚秤记录</h2>
+            <span class="pill" id="dinnerWeightDate">今日</span>
+          </div>
+          <article class="dinner-weight-hero" id="dinnerWeightHero">
+            <span>今天晚餐后净体重</span>
+            <strong id="dinnerWeightNet">--</strong>
+            <small id="dinnerWeightCompare">先录入晚餐后称重</small>
+          </article>
+          <div class="field-grid one-col">
+            <label>
+              <span>晚餐后称重</span>
+              <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="done" id="dinnerAfter" placeholder="同早餐那套衣服">
+            </label>
+          </div>
+          <div class="dinner-compare-grid">
+            <article>
+              <span>前一天晚秤</span>
+              <strong id="previousDinnerWeight">--</strong>
+            </article>
+            <article>
+              <span>增加/减少</span>
+              <strong id="dinnerWeightDelta">--</strong>
+            </article>
+          </div>
+        </section>
+
+        <section class="panel dinner-log-panel">
+          <div class="panel-heading">
+            <h2>晚秤历史</h2>
+            <span class="pill" id="dinnerLogCount">0 天</span>
+          </div>
+          <div class="dinner-log-list" id="dinnerLogList"></div>
         </section>
       </section>
 
@@ -219,6 +250,7 @@
     <nav class="bottom-nav" aria-label="页面切换">
       <button class="nav-button is-active" type="button" data-tab-target="today">今日</button>
       <button class="nav-button" type="button" data-tab-target="meal">晚餐</button>
+      <button class="nav-button" type="button" data-tab-target="dinnerWeight">晚秤</button>
       <button class="nav-button" type="button" data-tab-target="settings">参数</button>
       <button class="nav-button" type="button" data-tab-target="result">结果</button>
       <button class="nav-button" type="button" data-tab-target="history">历史</button>
@@ -236,6 +268,16 @@
       </article>
     </template>
 
-    <script src="app.js?v=20260826t12"></script>
+    <template id="dinnerLogItemTemplate">
+      <article class="dinner-log-item">
+        <div>
+          <strong class="dinner-log-date"></strong>
+          <span class="dinner-log-line"></span>
+        </div>
+        <b class="dinner-log-delta"></b>
+      </article>
+    </template>
+
+    <script src="app.js?v=20260826t13"></script>
   </body>
 </html>
