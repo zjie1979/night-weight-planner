@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t13";
+  const VERSION = "20260826t14";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
   const FOOD_TYPES = {
@@ -80,6 +80,7 @@
       "mealRemainingCard",
       "mealRemaining",
       "mealRemainingStatus",
+      "mealOverJin",
       "mealOverEstimate",
       "mealProgress",
       "mealProgressText",
@@ -477,9 +478,11 @@
     els.mealPlanCard.classList.toggle("alert", isOver);
     els.mealRemainingCard.classList.toggle("alert", isOver);
     els.mealProgress.classList.toggle("alert", isOver);
+    els.mealOverJin.hidden = !isOver;
     els.mealOverEstimate.hidden = !isOver || !isFiniteNumber(plannedNextMorningJin);
     if (isOver) {
       const overText = `计划已超 ${formatPlain(Math.abs(remaining))} 克`;
+      els.mealOverJin.textContent = `折合约 ${formatPlain(Math.abs(remaining) / 500)} 斤`;
       els.plannedDinnerStatus.textContent = overText;
       els.mealRemainingStatus.textContent = overText;
       els.mealOverEstimate.textContent = planEstimateText(plannedNextMorningJin, plannedDeltaJin);
@@ -487,10 +490,12 @@
       const statusText = `总额度 ${formatPlain(limitGrams)} 克 · 已计划 ${formatPlain(plannedGrams)} 克`;
       els.plannedDinnerStatus.textContent = statusText;
       els.mealRemainingStatus.textContent = statusText;
+      els.mealOverJin.textContent = "";
       els.mealOverEstimate.textContent = "";
     } else {
       els.plannedDinnerStatus.textContent = "先录入晚餐前体重";
       els.mealRemainingStatus.textContent = "先录入晚餐前体重";
+      els.mealOverJin.textContent = "";
       els.mealOverEstimate.textContent = "";
     }
     els.mealItemCount.textContent = `${mealItems.length} 项`;

@@ -481,6 +481,14 @@ input:focus {
   color: var(--coral);
 }
 
+.meal-remaining .over-jin {
+  display: block;
+  margin-top: 8px;
+  color: var(--coral);
+  font-size: clamp(1.3rem, 6vw, 1.8rem);
+  line-height: 1.05;
+}
+
 .meal-remaining small {
   margin-top: 9px;
 }
