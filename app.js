@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t14";
+  const VERSION = "20260826t15";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
   const FOOD_TYPES = {
@@ -66,7 +66,10 @@
       "dinnerActual",
       "plannedDinnerResult",
       "planNextMorning",
+      "planOverJinResult",
       "dinnerRemainingResult",
+      "actualOverResult",
+      "nextMorningResult",
       "savedClothing",
       "warningText",
       "historyList",
@@ -416,6 +419,7 @@
     setValue("totalLoss", calc.totalLossJin);
     setValue("targetMorning", calc.targetMorningJin);
     setValue("nextMorning", calc.nextMorningJin);
+    setValue("nextMorningResult", calc.nextMorningJin);
     els.dinnerLimit.textContent = displayFood(calc.dinnerLimitJin);
     els.dinnerLimitResult.textContent = displayFood(calc.dinnerLimitJin);
     els.dinnerActual.textContent = displayFood(calc.dinnerActualJin);
@@ -432,8 +436,9 @@
     els.dinnerLimitCard.classList.toggle("alert", isFiniteNumber(calc.dinnerLimitRawJin) && calc.dinnerLimitRawJin < 0);
     if (overLimit) {
       const excess = calc.dinnerActualJin - calc.dinnerLimitJin;
-      els.warningText.textContent = `晚餐摄入食物重量已超过目标上限 ${displayFood(excess)}，按当前代谢值推算，明早约 ${display(calc.nextMorningJin)}。`;
+      els.warningText.textContent = `按晚秤实际反推，晚餐后比目标额度超出 ${displayFood(excess)}，折合约 ${display(excess)}，明早约 ${display(calc.nextMorningJin)}。`;
     }
+    renderActualOverage(calc);
     if (isFiniteNumber(calc.dinnerLimitRawJin) && calc.dinnerLimitRawJin < 0) {
       els.dinnerStatus.textContent = "晚餐前已无余量";
     } else if (isFiniteNumber(calc.dinnerLimitJin)) {
@@ -469,6 +474,7 @@
     els.plannedDinnerResult.textContent = `${formatPlain(plannedGrams)} 克`;
     els.planNextMorning.textContent = display(plannedNextMorningJin);
     els.dinnerRemainingResult.textContent = isFiniteNumber(remaining) ? mealRemainingText(remaining) : "--";
+    els.planOverJinResult.textContent = isOver ? `${formatPlain(Math.abs(remaining) / 500)} 斤` : planOverageText(remaining);
     els.mealBudget.textContent = `上限 ${isFiniteNumber(limitGrams) ? `${formatPlain(limitGrams)} 克` : "--"}`;
     els.mealRemaining.textContent = isFiniteNumber(remaining)
       ? mealRemainingText(remaining)
@@ -478,6 +484,8 @@
     els.mealPlanCard.classList.toggle("alert", isOver);
     els.mealRemainingCard.classList.toggle("alert", isOver);
     els.mealProgress.classList.toggle("alert", isOver);
+    els.dinnerRemainingResult.classList.toggle("increase", isOver);
+    els.planOverJinResult.classList.toggle("increase", isOver);
     els.mealOverJin.hidden = !isOver;
     els.mealOverEstimate.hidden = !isOver || !isFiniteNumber(plannedNextMorningJin);
     if (isOver) {
@@ -501,6 +509,17 @@
     els.mealItemCount.textContent = `${mealItems.length} 项`;
     renderMealList(mealItems);
     updateMealPreview();
+  }
+
+  function renderActualOverage(calc) {
+    const actualOverJin = allNumbers(calc.dinnerActualJin, calc.dinnerLimitJin)
+      ? calc.dinnerActualJin - calc.dinnerLimitJin
+      : null;
+    const isActualOver = isFiniteNumber(actualOverJin) && actualOverJin > 0;
+    els.actualOverResult.textContent = isFiniteNumber(actualOverJin)
+      ? actualOverageText(actualOverJin)
+      : "--";
+    els.actualOverResult.classList.toggle("increase", isActualOver);
   }
 
   function normalizeMealItems(items) {
@@ -840,6 +859,18 @@
   function mealRemainingText(grams) {
     if (!isFiniteNumber(grams)) return "--";
     return grams < 0 ? `已超 ${formatPlain(Math.abs(grams))} 克` : `${formatPlain(grams)} 克`;
+  }
+
+  function planOverageText(remainingGrams) {
+    if (!isFiniteNumber(remainingGrams)) return "--";
+    return remainingGrams < 0 ? `${formatPlain(Math.abs(remainingGrams) / 500)} 斤` : "未超额";
+  }
+
+  function actualOverageText(actualOverJin) {
+    if (!isFiniteNumber(actualOverJin)) return "--";
+    return actualOverJin > 0
+      ? `${displayFood(actualOverJin)} / ${display(actualOverJin)}`
+      : "未超额";
   }
 
   function planEstimateText(nextMorningJin, deltaJin) {

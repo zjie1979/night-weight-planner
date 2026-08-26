@@ -401,6 +401,25 @@ input:focus {
   grid-template-columns: 1fr;
 }
 
+.result-section {
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.result-section:first-of-type {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 0;
+}
+
+.result-section h3 {
+  margin: 0 0 8px;
+  color: var(--green);
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+
 .calc-list {
   display: grid;
   gap: 8px;
