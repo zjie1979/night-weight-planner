@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t19";
+  const VERSION = "20260828t20";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
   const FOOD_TYPES = {
@@ -23,7 +23,6 @@
     "morning",
     "breakfastAfter",
     "dinnerBefore",
-    "dinnerAfter",
     "targetReduction",
     "lossBeforeSleep",
     "sleepLoss"
@@ -34,7 +33,6 @@
     breakfastAfter: "",
     dinnerBefore: "",
     dinnerBeforeMode: "clothed",
-    dinnerAfter: "",
     targetReduction: "",
     lossBeforeSleep: "",
     sleepLoss: ""
@@ -60,17 +58,13 @@
       "clothingWeight",
       "breakfastNet",
       "dinnerBeforeNet",
-      "dinnerAfterNet",
       "totalLoss",
       "targetMorning",
       "dinnerLimitResult",
-      "dinnerActual",
       "plannedDinnerResult",
       "planNextMorning",
       "planOverJinResult",
       "dinnerRemainingResult",
-      "actualOverResult",
-      "nextMorningResult",
       "savedClothing",
       "warningText",
       "historyList",
@@ -97,15 +91,7 @@
       "clearMealDraft",
       "addMealItem",
       "mealList",
-      "mealItemCount",
-      "dinnerWeightDate",
-      "dinnerWeightHero",
-      "dinnerWeightNet",
-      "dinnerWeightCompare",
-      "previousDinnerWeight",
-      "dinnerWeightDelta",
-      "dinnerLogList",
-      "dinnerLogCount"
+      "mealItemCount"
     ].forEach((id) => {
       els[id] = document.getElementById(id);
     });
@@ -363,7 +349,6 @@
     const morningJin = toJin(readNumber("morning"));
     const breakfastAfterJin = toJin(readNumber("breakfastAfter"));
     const dinnerBeforeScaleJin = toJin(readNumber("dinnerBefore"));
-    const dinnerAfterJin = toJin(readNumber("dinnerAfter"));
     const rawTargetReductionJin = toJin(readNumber("targetReduction"));
     const targetReductionJin = isFiniteNumber(rawTargetReductionJin)
       ? Math.max(0, rawTargetReductionJin)
@@ -382,12 +367,6 @@
       ? dinnerBeforeScaleJin - clothingJin
       : dinnerBeforeScaleJin;
     const totalLossJin = sumKnown(lossBeforeSleepJin, sleepLossJin);
-    const dinnerAfterNetJin = allNumbers(dinnerAfterJin, clothingJin)
-      ? dinnerAfterJin - clothingJin
-      : null;
-    const nextMorningJin = allNumbers(dinnerAfterNetJin, totalLossJin)
-      ? dinnerAfterNetJin - totalLossJin
-      : null;
     const targetMorningJin = isFiniteNumber(morningJin)
       ? morningJin - targetReductionJin
       : null;
@@ -395,12 +374,6 @@
       ? targetMorningJin - dinnerBeforeNetJin + totalLossJin
       : null;
     const dinnerLimitJin = isFiniteNumber(dinnerLimitRawJin) ? Math.max(0, dinnerLimitRawJin) : null;
-    const dinnerActualJin = allNumbers(dinnerAfterNetJin, dinnerBeforeNetJin)
-      ? dinnerAfterNetJin - dinnerBeforeNetJin
-      : null;
-    const predictionDeltaJin = allNumbers(nextMorningJin, targetMorningJin)
-      ? nextMorningJin - targetMorningJin
-      : null;
 
     return {
       morningJin,
@@ -408,20 +381,15 @@
       dinnerBeforeScaleJin,
       dinnerBeforeNetJin,
       dinnerBeforeMode,
-      dinnerAfterJin,
       targetReductionJin,
       lossBeforeSleepJin,
       sleepLossJin,
       clothingFromToday,
       clothingJin,
       totalLossJin,
-      dinnerAfterNetJin,
-      nextMorningJin,
       targetMorningJin,
       dinnerLimitRawJin,
-      dinnerLimitJin,
-      dinnerActualJin,
-      predictionDeltaJin
+      dinnerLimitJin
     };
   }
 
@@ -429,10 +397,7 @@
     persistVisibleDay();
     const calc = getCalculations();
     const mealPlan = getMealPlanMetrics(calc);
-    const hasActualPrediction = isFiniteNumber(calc.nextMorningJin);
-    const primaryNextMorningJin = hasActualPrediction
-      ? calc.nextMorningJin
-      : mealPlan.plannedNextMorningJin;
+    const primaryNextMorningJin = mealPlan.plannedNextMorningJin;
     const primaryDeltaJin = allNumbers(primaryNextMorningJin, calc.targetMorningJin)
       ? primaryNextMorningJin - calc.targetMorningJin
       : null;
@@ -445,28 +410,22 @@
     setValue("clothingWeight", calc.clothingJin);
     setValue("breakfastNet", calc.morningJin);
     setValue("dinnerBeforeNet", calc.dinnerBeforeNetJin);
-    setValue("dinnerAfterNet", calc.dinnerAfterNetJin);
     setValue("totalLoss", calc.totalLossJin);
     setValue("targetMorning", calc.targetMorningJin);
     setValue("nextMorning", primaryNextMorningJin);
-    setValue("nextMorningResult", calc.nextMorningJin);
     els.dinnerLimit.textContent = displayFood(calc.dinnerLimitJin);
     els.dinnerLimitResult.textContent = displayFood(calc.dinnerLimitJin);
-    els.dinnerActual.textContent = displayFood(calc.dinnerActualJin);
     renderMealPlan(calc, mealPlan);
 
     els.savedClothing.textContent = `衣物默认 ${display(calc.clothingJin)}`;
-    els.predictionDelta.textContent = predictionStatusText(primaryDeltaJin, hasActualPrediction, primaryNextMorningJin);
+    els.predictionDelta.textContent = predictionStatusText(primaryDeltaJin, primaryNextMorningJin);
 
-    const overLimit = allNumbers(calc.dinnerActualJin, calc.dinnerLimitJin) &&
-      calc.dinnerActualJin > calc.dinnerLimitJin;
-    els.warningText.hidden = !overLimit;
+    els.warningText.hidden = !mealPlan.isOver;
     els.dinnerLimitCard.classList.toggle("alert", isFiniteNumber(calc.dinnerLimitRawJin) && calc.dinnerLimitRawJin < 0);
-    if (overLimit) {
-      const excess = calc.dinnerActualJin - calc.dinnerLimitJin;
-      els.warningText.textContent = `按晚秤实际反推，晚餐后比目标额度超出 ${displayFood(excess)}，折合约 ${display(excess)}，明早约 ${display(calc.nextMorningJin)}。`;
+    if (mealPlan.isOver) {
+      const excessGrams = Math.abs(mealPlan.remaining);
+      els.warningText.textContent = `晚餐计划已超过目标额度 ${formatPlain(excessGrams)} 克，折合约 ${formatPlain(excessGrams / 500)} 斤，明早约 ${display(primaryNextMorningJin)}。`;
     }
-    renderActualOverage(calc);
     if (isFiniteNumber(calc.dinnerLimitRawJin) && calc.dinnerLimitRawJin < 0) {
       els.dinnerStatus.textContent = "晚餐前已无余量";
     } else if (isFiniteNumber(calc.dinnerLimitJin)) {
@@ -476,7 +435,6 @@
     }
 
     renderHistory(calc);
-    renderDinnerWeight(calc);
   }
 
   function getMealPlanMetrics(calc) {
@@ -558,17 +516,6 @@
     els.mealItemCount.textContent = `${mealItems.length} 项`;
     renderMealList(mealItems);
     updateMealPreview();
-  }
-
-  function renderActualOverage(calc) {
-    const actualOverJin = allNumbers(calc.dinnerActualJin, calc.dinnerLimitJin)
-      ? calc.dinnerActualJin - calc.dinnerLimitJin
-      : null;
-    const isActualOver = isFiniteNumber(actualOverJin) && actualOverJin > 0;
-    els.actualOverResult.textContent = isFiniteNumber(actualOverJin)
-      ? actualOverageText(actualOverJin)
-      : "--";
-    els.actualOverResult.classList.toggle("increase", isActualOver);
   }
 
   function normalizeMealItems(items) {
@@ -688,73 +635,6 @@
     recalc();
   }
 
-  function renderDinnerWeight(calc) {
-    const previousDate = addDaysKey(state.currentDate, -1);
-    const previousDay = state.days[previousDate];
-    const previousCalc = previousDay ? calculateFromInputs(previousDay.inputs) : null;
-    const previousNet = previousCalc ? previousCalc.dinnerAfterNetJin : null;
-    const delta = allNumbers(calc.dinnerAfterNetJin, previousNet)
-      ? calc.dinnerAfterNetJin - previousNet
-      : null;
-
-    els.dinnerWeightDate.textContent = state.currentDate;
-    els.dinnerWeightNet.textContent = display(calc.dinnerAfterNetJin);
-    els.previousDinnerWeight.textContent = display(previousNet);
-    els.dinnerWeightDelta.textContent = dinnerDeltaText(delta);
-    els.dinnerWeightHero.classList.toggle("alert", isFiniteNumber(delta) && delta > 0);
-    els.dinnerWeightHero.classList.toggle("success", isFiniteNumber(delta) && delta < 0);
-    els.dinnerWeightDelta.classList.toggle("increase", isFiniteNumber(delta) && delta > 0);
-    els.dinnerWeightDelta.classList.toggle("decrease", isFiniteNumber(delta) && delta < 0);
-
-    if (!isFiniteNumber(calc.dinnerAfterNetJin)) {
-      els.dinnerWeightCompare.textContent = isFiniteNumber(calc.clothingJin)
-        ? "先录入晚餐后称重"
-        : "先录入晨起和早餐前穿衣称重";
-    } else if (isFiniteNumber(delta)) {
-      els.dinnerWeightCompare.textContent = delta === 0
-        ? "和前一天持平"
-        : `比前一天${delta > 0 ? "增加" : "减少"} ${display(Math.abs(delta))}`;
-    } else {
-      els.dinnerWeightCompare.textContent = "前一天未记录晚餐后体重";
-    }
-
-    renderDinnerLog();
-  }
-
-  function renderDinnerLog() {
-    const template = document.getElementById("dinnerLogItemTemplate");
-    els.dinnerLogList.replaceChildren();
-    const rows = Object.entries(state.days)
-      .map(([date, day]) => ({ date, calc: calculateFromInputs(day.inputs) }))
-      .filter((row) => isFiniteNumber(row.calc.dinnerAfterNetJin))
-      .sort((a, b) => b.date.localeCompare(a.date));
-
-    rows.forEach((row) => {
-      const node = template.content.firstElementChild.cloneNode(true);
-      const previous = state.days[addDaysKey(row.date, -1)];
-      const previousCalc = previous ? calculateFromInputs(previous.inputs) : null;
-      const delta = previousCalc && isFiniteNumber(previousCalc.dinnerAfterNetJin)
-        ? row.calc.dinnerAfterNetJin - previousCalc.dinnerAfterNetJin
-        : null;
-      node.querySelector(".dinner-log-date").textContent = row.date;
-      node.querySelector(".dinner-log-line").textContent =
-        `称重 ${display(row.calc.dinnerAfterJin)} · 净重 ${display(row.calc.dinnerAfterNetJin)}`;
-      const deltaNode = node.querySelector(".dinner-log-delta");
-      deltaNode.textContent = dinnerDeltaText(delta);
-      deltaNode.classList.toggle("increase", isFiniteNumber(delta) && delta > 0);
-      deltaNode.classList.toggle("decrease", isFiniteNumber(delta) && delta < 0);
-      els.dinnerLogList.appendChild(node);
-    });
-
-    els.dinnerLogCount.textContent = `${rows.length} 天`;
-    if (!rows.length) {
-      const empty = document.createElement("p");
-      empty.className = "empty";
-      empty.textContent = "暂无晚秤记录";
-      els.dinnerLogList.appendChild(empty);
-    }
-  }
-
   function renderHistory(currentCalc) {
     const template = document.getElementById("historyItemTemplate");
     els.historyList.replaceChildren();
@@ -812,9 +692,8 @@
     const target = display(calc.targetMorningJin);
     const predictedJin = predictionForDay(calc, day);
     const predicted = display(predictedJin);
-    const dinner = displayFood(calc.dinnerActualJin);
     const planned = `${formatPlain(mealItemsTotal(normalizeMealItems(day.mealItems)))} 克`;
-    return `晨起 ${morning} · 目标 ${target} · 计划 ${planned} · 晚餐 ${dinner} · 预测 ${predicted}`;
+    return `晨起 ${morning} · 目标 ${target} · 晚餐计划 ${planned} · 预测 ${predicted}`;
   }
 
   function renderChart(rows) {
@@ -917,7 +796,6 @@
   }
 
   function predictionForDay(calc, day) {
-    if (isFiniteNumber(calc.nextMorningJin)) return calc.nextMorningJin;
     return plannedPredictionFromItems(calc, day.mealItems);
   }
 
@@ -931,13 +809,6 @@
     return remainingGrams < 0 ? `${formatPlain(Math.abs(remainingGrams) / 500)} 斤` : "未超额";
   }
 
-  function actualOverageText(actualOverJin) {
-    if (!isFiniteNumber(actualOverJin)) return "--";
-    return actualOverJin > 0
-      ? `${displayFood(actualOverJin)} / ${display(actualOverJin)}`
-      : "未超额";
-  }
-
   function planEstimateText(nextMorningJin, deltaJin) {
     if (!isFiniteNumber(nextMorningJin)) return "";
     if (!isFiniteNumber(deltaJin)) return `按当前计划，明早约 ${display(nextMorningJin)}`;
@@ -948,18 +819,12 @@
     return `按当前计划，明早约 ${display(nextMorningJin)} · ${deltaText}`;
   }
 
-  function predictionStatusText(deltaJin, isActual, nextMorningJin) {
+  function predictionStatusText(deltaJin, nextMorningJin) {
     if (!isFiniteNumber(nextMorningJin)) return "等待晚餐前体重和食物克数";
-    const source = isActual ? "按晚秤实际" : "按晚餐计划";
+    const source = "按晚餐计划";
     if (!isFiniteNumber(deltaJin)) return source;
     if (Math.abs(deltaJin) < 0.005) return `${source} · 刚好达标`;
     return `${source} · 比目标${deltaJin > 0 ? "高" : "低"} ${display(Math.abs(deltaJin))}`;
-  }
-
-  function dinnerDeltaText(deltaJin) {
-    if (!isFiniteNumber(deltaJin)) return "--";
-    if (Math.abs(deltaJin) < 0.005) return "持平";
-    return `${deltaJin > 0 ? "+" : "-"}${display(Math.abs(deltaJin))}`;
   }
 
   function setValue(id, value) {
@@ -990,7 +855,7 @@
   }
 
   function hasAnyInput(day) {
-    return ["morning", "breakfastAfter", "dinnerBefore", "dinnerAfter"].some((id) => day.inputs[id] !== "") ||
+    return ["morning", "breakfastAfter", "dinnerBefore"].some((id) => day.inputs[id] !== "") ||
       normalizeMealItems(day.mealItems).length > 0;
   }
 
