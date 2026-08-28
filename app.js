@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20260826t18";
+  const VERSION = "20260826t19";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
   const FOOD_TYPES = {
@@ -43,6 +43,7 @@
   const state = loadState();
   const els = {};
   let selectedFoodType = "solid";
+  let userPickedHistoricalDate = false;
 
   document.addEventListener("DOMContentLoaded", init);
 
@@ -112,7 +113,7 @@
       els[id] = document.getElementById(id);
     });
 
-    if (!state.currentDate) state.currentDate = todayKey();
+    state.currentDate = todayKey();
     ensureDay(state.currentDate);
     hydrateInputs();
     bindEvents();
@@ -130,6 +131,7 @@
       if (nextDate === state.currentDate) return;
       persistVisibleDay(state.currentDate);
       state.currentDate = nextDate;
+      userPickedHistoricalDate = nextDate !== todayKey();
       ensureDay(state.currentDate);
       hydrateInputs();
       recalc();
@@ -204,6 +206,12 @@
       if (!button) return;
       deleteMealItem(button.dataset.id);
     });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) syncDateToToday();
+    });
+    window.addEventListener("focus", syncDateToToday);
+    window.setInterval(syncDateToToday, 60000);
   }
 
   function switchTab(nextTab) {
@@ -285,6 +293,20 @@
     });
     updateDinnerBeforeModeButtons(normalizeDinnerBeforeMode(day.inputs.dinnerBeforeMode));
     updateUnitButtons();
+  }
+
+  function syncDateToToday() {
+    const today = todayKey();
+    if (state.currentDate === today) {
+      userPickedHistoricalDate = false;
+      return;
+    }
+    if (userPickedHistoricalDate) return;
+    persistVisibleDay(state.currentDate);
+    state.currentDate = today;
+    ensureDay(state.currentDate);
+    hydrateInputs();
+    recalc();
   }
 
   function persistVisibleDay(dateOverride) {
