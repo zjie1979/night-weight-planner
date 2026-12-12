@@ -12,7 +12,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <link rel="icon" href="icons/icon-192.png" sizes="192x192">
-    <link rel="stylesheet" href="styles.css?v=20261212a">
+    <link rel="stylesheet" href="styles.css?v=20261212b">
   </head>
   <body>
     <main class="app-shell">
@@ -53,7 +53,7 @@
             <h2 id="entryTitle">今日称重</h2><span class="pill" id="entryProgress"></span>
           </div>
           <div class="timeline-fields">
-            <label class="weight-row"><span>明日计划减少</span><span class="weight-input"><input id="targetReduction" class="decimal-input" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="—"><i class="unit"></i></span></label>
+            <label class="weight-row"><span>明早目标体重</span><span class="weight-input"><input id="goalWeight" class="decimal-input" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="—"><i class="unit"></i></span></label>
             <label class="weight-row"><span>晨起净重</span><span class="weight-input"><input id="morning" class="decimal-input" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="—"><i class="unit"></i></span></label>
             <label class="weight-row"><span>早餐前穿衣重</span><span class="weight-input"><input id="breakfastAfter" class="decimal-input" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="—"><i class="unit"></i></span></label>
             <label class="weight-row"><span>晚餐前称重</span><span class="weight-input"><input id="dinnerBefore" class="decimal-input" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="—"><i class="unit"></i></span></label>
@@ -151,6 +151,7 @@
               <input class="decimal-input" inputmode="decimal" type="text" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" enterkeyhint="done" id="sleepLoss" placeholder="可保存默认">
             </label>
           </div>
+          <p class="info">保存后，新日期会沿用本日的目标体重和估算参数。目标留空再保存可取消默认目标。</p>
           <div class="action-row">
             <button class="text-button" type="button" id="saveDefaults">保存为默认值</button>
 
@@ -181,7 +182,7 @@
               <div><span>晨起净体重</span><strong id="breakfastNet">--</strong></div>
               <div><span>晚餐前净体重</span><strong id="dinnerBeforeNet">--</strong></div>
               <div><span>夜间预计总变化</span><strong id="totalLoss">--</strong></div>
-              <div><span>明日目标晨重</span><strong id="targetMorning">--</strong></div>
+              <div><span>明早目标体重</span><strong id="targetMorning">--</strong></div>
             </div>
           </div>
           <p class="info">次晨估算 = 晚餐前净重 + 晚餐折算重量 − 夜间预计减少量。折算比例仅用于本工具的估算，不能用来判断脂肪变化或决定是否进食。</p>
@@ -227,6 +228,6 @@
       </article>
     </template>
 
-    <script src="app.js?v=20261212a"></script>
+    <script src="app.js?v=20261212b"></script>
   </body>
 </html>

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const VERSION = "20261212a";
+  const VERSION = "20261212b";
   const KG_PER_JIN = 0.5;
   const STORAGE_KEY = "night-weight-planner.v1";
   const FOOD_TYPES = {
@@ -23,7 +23,7 @@
     "morning",
     "breakfastAfter",
     "dinnerBefore",
-    "targetReduction",
+    "goalWeight",
     "lossBeforeSleep",
     "sleepLoss"
   ];
@@ -33,7 +33,7 @@
     breakfastAfter: "",
     dinnerBefore: "",
     dinnerBeforeMode: "clothed",
-    targetReduction: "",
+    goalWeight: "",
     lossBeforeSleep: "",
     sleepLoss: ""
   });
@@ -140,7 +140,7 @@
     document.querySelectorAll("[data-range]").forEach(button => {
       button.onclick = () => { range = Number(button.dataset.range); renderHistory(); };
     });
-    const sequence = ["targetReduction","morning","breakfastAfter","dinnerBefore"];
+    const sequence = ["goalWeight","morning","breakfastAfter","dinnerBefore"];
     sequence.forEach((id,i) => {
       els[id].onkeydown = event => {
         if (event.key !== "Enter") return;
@@ -184,12 +184,9 @@
       if (isFiniteNumber(calc.clothingJin) && calc.clothingJin >= 0) {
         state.defaults.clothingJin = round(calc.clothingJin, 2);
       }
-      const targetReduction = toJin(readNumber("targetReduction"));
+      state.defaults.goalWeightJin = calc.targetMorningJin;
       const lossBeforeSleep = toJin(readNumber("lossBeforeSleep"));
       const sleepLoss = toJin(readNumber("sleepLoss"));
-      if (isFiniteNumber(targetReduction)) {
-        state.defaults.targetReductionJin = round(Math.max(0, targetReduction), 2);
-      }
       if (isFiniteNumber(lossBeforeSleep)) {
         state.defaults.lossBeforeSleepJin = round(lossBeforeSleep, 2);
       }
@@ -266,7 +263,7 @@
       currentDate: todayKey(),
       defaults: {
         clothingJin: null,
-        targetReductionJin: 0,
+        goalWeightJin: null,
         lossBeforeSleepJin: 0.4,
         sleepLossJin: 0.8
       },
@@ -278,6 +275,15 @@
       const parsed = JSON.parse(raw);
       if (!parsed?.days || typeof parsed.days !== "object" || Array.isArray(parsed.days) ||
           Object.values(parsed.days).some(day => !day?.inputs || typeof day.inputs !== "object")) throw Error("invalid data");
+      // Earlier versions kept a daily reduction in the same unit as the morning reading.
+      for (const { inputs } of Object.values(parsed.days)) {
+        if ("goalWeight" in inputs) continue;
+        const morning = parseLooseNumber(inputs.morning);
+        const reduction = parseLooseNumber(inputs.targetReduction) ?? 0;
+        inputs.goalWeight = morning > reduction ? String(round(morning - reduction, 5)) : "";
+        if (inputs.goalWeight) delete inputs.targetReduction;
+      }
+      if (parsed.defaults) delete parsed.defaults.targetReductionJin;
       return {
         ...fallback,
         ...parsed,
@@ -315,9 +321,9 @@
     return state.days[dateKey];
   }
 
-  function applyDefaultsToVisibleInputs(inputs) {
-    if (inputs.targetReduction === "" && isFiniteNumber(state.defaults.targetReductionJin)) {
-      inputs.targetReduction = fromJin(state.defaults.targetReductionJin).toString();
+  function applyDefaultsToVisibleInputs(inputs, includeGoal = true) {
+    if (includeGoal && inputs.goalWeight === "" && state.defaults.goalWeightJin > 0) {
+      inputs.goalWeight = String(round(fromJin(state.defaults.goalWeightJin), 5));
     }
     if (inputs.lossBeforeSleep === "" && isFiniteNumber(state.defaults.lossBeforeSleepJin)) {
       inputs.lossBeforeSleep = fromJin(state.defaults.lossBeforeSleepJin).toString();
@@ -337,7 +343,7 @@
     renderRecent();
     byId("entryTitle").textContent = byId("goToday").hidden ? "今日称重" : "称重记录";
     document.querySelectorAll(".unit").forEach(el => el.textContent = state.unit === "jin" ? "斤" : "公斤");
-    applyDefaultsToVisibleInputs(day.inputs);
+    applyDefaultsToVisibleInputs(day.inputs, false);
     fieldIds.forEach((id) => {
       els[id].value = day.inputs[id] ?? "";
     });
@@ -415,7 +421,7 @@
     const morningJin = weight("morning");
     const breakfastAfterJin = weight("breakfastAfter");
     const dinnerBeforeScaleJin = weight("dinnerBefore");
-    const targetReductionJin = Math.max(0, read("targetReduction") ?? 0);
+    const targetMorningJin = weight("goalWeight");
     const lossBeforeSleepJin = read("lossBeforeSleep");
     const sleepLossJin = read("sleepLoss");
     const clothingFromToday = allNumbers(morningJin, breakfastAfterJin)
@@ -426,9 +432,6 @@
       : allNumbers(dinnerBeforeScaleJin, clothingJin) && clothingJin >= 0 && dinnerBeforeScaleJin > clothingJin
       ? dinnerBeforeScaleJin - clothingJin : null;
     const totalLossJin = sumKnown(lossBeforeSleepJin, sleepLossJin);
-    const targetMorningJin = isFiniteNumber(morningJin)
-      ? morningJin - targetReductionJin
-      : null;
     const dinnerLimitRawJin = allNumbers(targetMorningJin, dinnerBeforeNetJin, totalLossJin)
       ? targetMorningJin - dinnerBeforeNetJin + totalLossJin
       : null;
@@ -440,7 +443,6 @@
       dinnerBeforeScaleJin,
       dinnerBeforeNetJin,
       dinnerBeforeMode,
-      targetReductionJin,
       lossBeforeSleepJin,
       sleepLossJin,
       clothingFromToday,
@@ -503,8 +505,8 @@
       els.dinnerStatus.textContent = "待录入晚餐前体重";
     }
 
-    if (!calc.dinnerBeforeNetJin || !calc.morningJin || calc.totalLossJin === null) {
-      const hint = !calc.morningJin ? "请先记录晨重" : !calc.dinnerBeforeScaleJin ? "待录入晚餐前体重" :
+    if (!calc.dinnerBeforeNetJin || !calc.targetMorningJin || calc.totalLossJin === null) {
+      const hint = !calc.targetMorningJin ? "请填写明早目标" : !calc.dinnerBeforeScaleJin ? "待录入晚餐前体重" :
         !calc.dinnerBeforeNetJin ? "请核对衣重" : "请补全参数";
       if (primaryNextMorningJin === null) {
         els.predictionDelta.textContent = calc.dinnerBeforeScaleJin && !calc.dinnerBeforeNetJin ?
