@@ -1,9 +1,9 @@
-const CACHE_NAME = "night-weight-planner-20260828t20";
+const CACHE_NAME = "night-weight-planner-20261212a";
 const ASSETS = [
   ".",
   "index.html",
-  "styles.css?v=20260828t20",
-  "app.js?v=20260828t20",
+  "styles.css?v=20261212a",
+  "app.js?v=20261212a",
   "manifest.webmanifest",
   "icons/icon-180.png",
   "icons/icon-192.png",
@@ -23,7 +23,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      keys.filter((key) => key.startsWith("night-weight-planner-") && key !== CACHE_NAME).map((key) => caches.delete(key))
     ))
   );
   self.clients.claim();
@@ -31,13 +31,16 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (!url.href.startsWith(self.registration.scope) || url.href.startsWith(self.registration.scope + "250g-10day/")) return;
   if (event.request.mode === "navigate") {
     event.respondWith(
       fetch(event.request).then((response) => {
+        if (!response.ok) return response;
         const copy = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
-      }).catch(() => caches.match(event.request).then((cached) => cached || caches.match("index.html")))
+      }).catch(() => caches.match(event.request).then((cached) => cached || caches.match(new URL("index.html",self.registration.scope).href)))
     );
     return;
   }
@@ -45,6 +48,7 @@ self.addEventListener("fetch", (event) => {
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
       return fetch(event.request).then((response) => {
+        if (!response.ok) return response;
         const copy = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
